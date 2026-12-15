@@ -1,0 +1,228 @@
+{
+  "name": "Sales 09 - Proposal draft for a deal",
+  "flow": [
+    {
+      "id": 1,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/deals/search",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"sales_proposal_status\",\n          \"operator\": \"EQ\",\n          \"value\": \"requested\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"dealname\",\n    \"amount\",\n    \"dealstage\",\n    \"closedate\",\n    \"pipeline\",\n    \"hs_lastmodifieddate\",\n    \"sales_proposal_status\",\n    \"sales_renewal_date\",\n    \"description\"\n  ],\n  \"limit\": 5\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "array": "{{1.body.results}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v4/objects/deals/{{2.id}}/associations/contacts",
+        "method": "GET",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": []
+      },
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 4,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/{{get(get(3.body.results; 1); toObjectId)}}?properties=firstname,lastname,email,phone,company,jobtitle,website,lifecyclestage,sdr_status,sdr_after_send,sdr_apollo_id,sdr_linkedin_url,sdr_ai_score,sdr_ai_summary,sdr_ai_pain,sdr_ai_offer,sdr_draft_email_subject,sdr_draft_email_body,sdr_draft_sms,sdr_sms_consent,sdr_step,sdr_last_reply_summary,sdr_call_notes,sdr_call_summary,sdr_next_steps,sales_is_customer,sales_touch_reason,cs_nps",
+        "method": "GET",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": []
+      },
+      "metadata": {
+        "designer": {
+          "x": 1200,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "Deal has a contact",
+        "conditions": [
+          [
+            {
+              "a": "{{length(3.body.results)}}",
+              "o": "number:greater",
+              "b": "0"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{2.properties}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1500,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 6,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{4.body.properties}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1800,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 7,
+      "module": "anthropic-claude:createAMessage",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 2000,
+        "messages": [
+          {
+            "role": "user",
+            "inputType": "single",
+            "content": "Draft a commercial proposal for Acme Automation in English. It will be reviewed and edited by Alex before anyone sees it.\n\nUse only the facts below. Prices come ONLY from the offer list; if the right price is not there, write \"[price to confirm]\". Never invent results, guarantees or deadlines.\n\nStructure (plain text with simple headings, max 500 words):\n1. Your situation (their words from the call summary)\n2. What we propose (one offer from the list, scoped to their needs)\n3. Deliverables and timeline (as a list; mark anything not agreed as \"to confirm\")\n4. Investment (from the offer list)\n5. Next steps\n6. Validity: 30 days\n\nOur offers:\n1. AI lead response bot\n   - for: companies that get inbound leads via site forms, Instagram or WhatsApp\n   - problem: leads wait hours for a reply and go cold\n   - outcome: every lead answered in under 1 minute, qualified and booked into the calendar\n   - proof: REPLACE with a real result you can prove, or delete this line\n2. Sales back-office automation\n   - for: teams that copy data between CRM, spreadsheets and email by hand\n   - problem: managers spend 1-2 hours a day on data entry\n   - outcome: CRM, invoices and reports update automatically\n   - proof: REPLACE with a real result you can prove, or delete this line\n3. AI content system\n   - for: B2B companies with no time for regular social media\n   - problem: irregular posting, no inbound from social\n   - outcome: a month of on-brand posts generated and scheduled in one session\n   - proof: REPLACE with a real result you can prove, or delete this line\n\nDeal: {{5.json}}\nContact: {{6.json}}\n\nReturn ONLY the proposal text.\n"
+          }
+        ]
+      },
+      "metadata": {
+        "designer": {
+          "x": 2100,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 8,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{trim(replace(replace(get(map(7.content; text; type; text); 1); ```json; emptystring); ```; emptystring))}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2400,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 9,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/deals/{{2.id}}",
+        "method": "PATCH",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\"properties\": {\"sales_proposal_draft\": {{8.json}}, \"sales_proposal_status\": \"draft_ready\"}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2700,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 10,
+      "module": "telegram:SendReplyMessage",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "chatId": "000000000",
+        "text": "Proposal draft ready for {{2.properties.dealname}}. Review and edit it in the deal (field: Proposal draft), then send it yourself.\nhttps://app.hubspot.com/contacts/00000000/record/0-3/{{2.id}}",
+        "disableWebPagePreview": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 3000,
+          "y": 0
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": true,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

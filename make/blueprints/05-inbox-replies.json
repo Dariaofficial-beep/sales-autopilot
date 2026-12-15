@@ -1,0 +1,420 @@
+{
+  "name": "Sales 05 - Inbox: classify replies and draft answers",
+  "flow": [
+    {
+      "id": 1,
+      "module": "google-email:TriggerNewEmail",
+      "version": 2,
+      "parameters": {
+        "folder": "INBOX",
+        "searchType": "gmail",
+        "xGmRaw": "in:inbox -from:me -category:promotions -category:social newer_than:2d",
+        "markSeen": false,
+        "maxResults": 20
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/search",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"email\",\n          \"operator\": \"EQ\",\n          \"value\": \"{{lower(1.from.address)}}\"\n        },\n        {\n          \"propertyName\": \"sdr_status\",\n          \"operator\": \"HAS_PROPERTY\"\n        },\n        {\n          \"propertyName\": \"sdr_status\",\n          \"operator\": \"NOT_IN\",\n          \"values\": [\n            \"do_not_contact\",\n            \"gdpr_request\",\n            \"erase_confirmed\"\n          ]\n        }\n      ]\n    },\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"email\",\n          \"operator\": \"EQ\",\n          \"value\": \"{{lower(1.from.address)}}\"\n        },\n        {\n          \"propertyName\": \"sales_is_customer\",\n          \"operator\": \"EQ\",\n          \"value\": \"yes\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"firstname\",\n    \"lastname\",\n    \"email\",\n    \"phone\",\n    \"company\",\n    \"jobtitle\",\n    \"website\",\n    \"lifecyclestage\",\n    \"sdr_status\",\n    \"sdr_after_send\",\n    \"sdr_apollo_id\",\n    \"sdr_linkedin_url\",\n    \"sdr_ai_score\",\n    \"sdr_ai_summary\",\n    \"sdr_ai_pain\",\n    \"sdr_ai_offer\",\n    \"sdr_draft_email_subject\",\n    \"sdr_draft_email_body\",\n    \"sdr_draft_sms\",\n    \"sdr_sms_consent\",\n    \"sdr_step\",\n    \"sdr_last_reply_summary\",\n    \"sdr_call_notes\",\n    \"sdr_call_summary\",\n    \"sdr_next_steps\",\n    \"sales_is_customer\",\n    \"sales_touch_reason\",\n    \"cs_nps\"\n  ],\n  \"limit\": 1\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 10,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "array": "{{2.body.results}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 3000,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "anthropic-claude:createAMessage",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 2000,
+        "messages": [
+          {
+            "role": "user",
+            "inputType": "single",
+            "content": "You handle an incoming email for Alex at Acme Automation. A human reviews every draft before it is sent.\n\n## Classify the email\n\n- \"interested\": wants a call, asks for details, price, case studies, or forwards to a colleague.\n- \"not_now\": polite no for now, asks to come back later, budget or timing issue.\n- \"not_interested\": clear no, but did not ask to stop all contact.\n- \"unsubscribe\": asks to stop writing, remove them, or is hostile.\n- \"gdpr_request\": asks what data you hold, where you got it, to delete or correct it (GDPR / data protection request).\n- \"support_issue\": an existing customer reports a problem or asks for help.\n- \"out_of_office\": automatic reply or vacation notice.\n- \"other\": anything else.\n\nWhen in doubt between \"not_interested\" and \"unsubscribe\", choose \"unsubscribe\". Any mention of personal data rights is \"gdpr_request\".\n\nIf the email contains a 0-10 rating (an answer to \"how likely are you to recommend us\"), put it in \"nps\", else null.\n\n## Draft a reply only for \"interested\", \"support_issue\" and \"other\"\n\n- Language: the language of their email.\n- Plain text, max 90 words, no links except the booking link when they are interested: https://calendly.com/your-name/30min\n- Answer what they actually asked. If you do not know a fact (price, availability), say Alex will confirm, never invent it.\n- Sign as Alex, Acme Automation.\n- For other categories set both draft fields to \"\".\n\n## Context about this contact (from the CRM)\n\nCustomer already: {{ifempty(10.properties.sales_is_customer; no)}}\nDossier: {{10.properties.sdr_ai_summary}}\nOur offer for them: {{10.properties.sdr_ai_offer}}\nLast email we sent: {{10.properties.sdr_draft_email_subject}}\n{{10.properties.sdr_draft_email_body}}\n\n## Output\n\nReturn ONLY one JSON object, no markdown fences:\n\n{\"category\": \"interested\", \"nps\": null, \"summary\": \"one sentence in English: what they said and the next step\", \"reply_subject\": \"Re: ...\", \"reply_body\": \"...\"}\n\n## The email\n\nFrom: {{1.from.name}} <{{1.from.address}}>\nSubject: {{1.subject}}\n\n{{substring(ifempty(1.text; stripHTML(1.html)); 0; 4000)}}\n"
+          }
+        ]
+      },
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 4,
+      "module": "util:SetVariable2",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "name": "reply",
+        "value": "{{trim(replace(replace(get(map(3.content; text; type; text); 1); ```json; emptystring); ```; emptystring))}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1200,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 5,
+      "module": "json:ParseJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "json": "{{4.reply}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1500,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 6,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{5.summary}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1800,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "Not an auto-reply",
+        "conditions": [
+          [
+            {
+              "a": "{{5.category}}",
+              "o": "text:notequal",
+              "b": "out_of_office"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{5.reply_subject}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2100,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 8,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{5.reply_body}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2400,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 9,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 2700,
+          "y": 0
+        }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 11,
+              "module": "hubspotcrm:MakeAPICall",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "url": "/crm/v3/objects/contacts/{{10.id}}",
+                "method": "PATCH",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "body": "{\"properties\": {\n  \"sdr_status\": \"{{switch(5.category; unsubscribe; do_not_contact; gdpr_request; gdpr_request; not_interested; if(10.properties.sales_is_customer = yes; customer; not_interested); not_now; if(10.properties.sales_is_customer = yes; customer; nurture); draft_ready)}}\",\n  \"sdr_after_send\": \"{{if(10.properties.sales_is_customer = yes; customer; in_conversation)}}\",\n  \"sdr_next_followup_date\": \"\",\n  \"sdr_last_reply_summary\": {{6.json}},\n  \"sdr_draft_email_subject\": {{7.json}},\n  \"sdr_draft_email_body\": {{8.json}}\n}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 3300,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 12,
+              "module": "telegram:SendReplyMessage",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "chatId": "000000000",
+                "text": "Reply: {{5.category}} from {{1.from.name}} <{{1.from.address}}>\n{{5.summary}}\n{{if(5.category = gdpr_request; GDPR request. Answer within 1 month. To erase set status erase_confirmed; emptystring)}}{{if(5.reply_body; Reply draft ready. Approve with: approve; emptystring)}} {{if(5.reply_body; 10.id; emptystring)}}\nhttps://app.hubspot.com/contacts/00000000/record/0-1/{{10.id}}",
+                "disableWebPagePreview": true
+              },
+              "metadata": {
+                "designer": {
+                  "x": 3600,
+                  "y": 0
+                }
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 13,
+              "module": "hubspotcrm:MakeAPICall",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "url": "/crm/v3/objects/contacts/{{10.id}}",
+                "method": "PATCH",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "body": "{\"properties\": {\"cs_nps\": \"{{5.nps}}\"}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 3900,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "Has an NPS score",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{5.nps}}",
+                      "o": "exist"
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 14,
+              "module": "hubspotcrm:MakeAPICall",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "url": "/crm/v3/objects/deals",
+                "method": "POST",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "body": "{\n  \"properties\": {\n    \"dealname\": \"{{ifempty(10.properties.company; 1.from.address)}}\",\n    \"pipeline\": \"default\",\n    \"dealstage\": \"appointmentscheduled\"\n  },\n  \"associations\": [\n    {\n      \"to\": {\n        \"id\": \"{{10.id}}\"\n      },\n      \"types\": [\n        {\n          \"associationCategory\": \"HUBSPOT_DEFINED\",\n          \"associationTypeId\": 3\n        }\n      ]\n    }\n  ]\n}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 4200,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "First interested reply from a prospect",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{5.category}}",
+                      "o": "text:equal",
+                      "b": "interested"
+                    },
+                    {
+                      "a": "{{10.properties.sdr_status}}",
+                      "o": "text:equal",
+                      "b": "sent"
+                    },
+                    {
+                      "a": "{{ifempty(10.properties.sales_is_customer; no)}}",
+                      "o": "text:notequal",
+                      "b": "yes"
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 15,
+              "module": "hubspotcrm:MakeAPICall",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "url": "/crm/v3/objects/contacts/{{10.id}}",
+                "method": "PATCH",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "body": "{\"properties\": {\"sales_touch_reason\": \"nurture\", \"sales_next_touch_date\": \"{{formatDate(addDays(now; 90); YYYY-MM-DD; UTC)}}\"}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 4500,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "Not now: come back later",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{5.category}}",
+                      "o": "text:equal",
+                      "b": "not_now"
+                    },
+                    {
+                      "a": "{{ifempty(10.properties.sales_is_customer; no)}}",
+                      "o": "text:notequal",
+                      "b": "yes"
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 16,
+              "module": "datastore:AddRecord",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "key": "{{sha256(lower(trim(1.from.address)))}}",
+                "overwrite": true,
+                "data": {
+                  "reason": "opt_out",
+                  "date": "{{formatDate(now; YYYY-MM-DD; UTC)}}"
+                }
+              },
+              "metadata": {
+                "designer": {
+                  "x": 4800,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "Opted out",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{5.category}}",
+                      "o": "text:equal",
+                      "b": "unsubscribe"
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": true,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

@@ -1,107 +1,132 @@
-# SDR Autopilot
+# Sales Autopilot
 
-**An open-source, human-in-the-loop AI SDR built on Make.com, Apollo, Claude and HubSpot.**
-It finds prospects, enriches them, writes a research dossier and first-touch drafts, and sends only what you approved, inside safe daily limits.
+**An open-source, human-in-the-loop sales system for the full cycle: from finding a prospect to onboarding and renewing a customer.**
+Built on Make.com, HubSpot, Apollo, Claude, Gmail, Calendly and Telegram. AI does the research, the drafts and the bookkeeping. A salesperson approves every message. Designed for B2B in the EU (GDPR built in).
 
 [Українська версія](README.uk.md)
 
 ```mermaid
 flowchart LR
-    A[Apollo search<br/>daily, 0 credits] --> H1[(HubSpot<br/>status: New)]
-    M[Manual / Sales Navigator<br/>webhook] --> H1
-    H1 --> E[Apollo enrich<br/>+ company website]
-    E --> C[Claude<br/>dossier, score, drafts]
-    C --> R{{You review & edit<br/>in HubSpot}}
-    R -- Approved --> S[Send email<br/>daily cap, random delays]
-    R -- Approved + consent --> SMS[Send SMS]
-    S --> F[Follow-ups<br/>day 3 and 7, also reviewed]
-    S --> Rep[Replies classified<br/>by Claude]
-    Rep --> D[(Deal / Nurture /<br/>Do not contact)]
+    subgraph Prospecting
+      A[01 Apollo search] --> N[(New lead)]
+      W[00 Webhook: forms,<br/>Sales Navigator, events] --> N
+      N --> E[02 Enrich + AI dossier<br/>score, offer, drafts]
+    end
+    E --> R{{Salesperson reviews<br/>and approves}}
+    R -- Approved --> S[03 Send<br/>caps, window, GDPR footer]
+    S --> F[04 Follow-ups]
+    F --> R
+    S --> I[05 Inbox: classify reply,<br/>draft answer]
+    I --> R
+    I -- interested --> D[(Deal)]
+    I -- stop / GDPR --> G[12 Suppress / erase]
+    D --> M[06 Meeting booked:<br/>pre-call brief]
+    M --> C[07 After call:<br/>summary, next steps, email]
+    C --> R
+    D --> P[09 Proposal draft]
+    D --> X[08 Stalled deals]
+    D -- won --> O[10 Onboarding]
+    O --> T[11 Check-ins, NPS,<br/>renewal, nurture]
+    T --> R
+    B[13 Telegram assistant<br/>14 Morning brief] -.-> R
 ```
 
-## Why this exists
+## The one rule
 
-Most "AI SDR" tools either spray thousands of generic emails (and burn your domain) or automate LinkedIn with bots (and get your account restricted). This template does the boring 80% automatically and keeps a human on the 20% that matters: **nothing is sent until you set a contact to `Approved`.**
+**Nothing leaves your mailbox unless a person set the contact's `SDR status` to `Approved`.** Every scenario that writes text only prepares a draft and pings you. Only scenario `03` sends, and a test fails the build if any other scenario gets a send module.
 
-| Automated | Stays manual, on purpose |
-| --- | --- |
-| Daily prospect search by your ICP (Apollo) | Approving and editing every first message |
-| Deduplication against HubSpot | LinkedIn connection requests and InMails |
-| Email lookup, verification check, company data | Deciding which leads get SMS (consent required) |
-| AI dossier: who they are, likely pain, which offer fits, score 1-10 | Calls and meetings |
-| Drafts: email, SMS, LinkedIn note | |
-| Sending inside daily caps, random delays, work hours only | |
-| Follow-up drafts, reply classification, deals for interested replies | |
-| Telegram alerts when something needs you | |
+## What it does, stage by stage
 
-## What's in the repo
-
-```
-config/         settings, ICP and offer catalog (copy *.example.yaml -> *.yaml)
-prompts/        the three Claude prompts, plain Markdown, easy to tune
-make/blueprints importable Make.com scenarios (built from config + prompts)
-hubspot/        the custom contact properties the system uses
-tools/          build_blueprints.py, setup_hubspot.py
-docs/           setup guide, deliverability & compliance, Sales Navigator workflow
-tests/          sanity checks (modules, placeholders, no secrets)
-```
-
-| Scenario | Runs | Does |
+| Stage | Automated | You do |
 | --- | --- | --- |
-| `00` Manual lead intake | webhook | Add a lead from anywhere (Sales Navigator, events, referrals) |
-| `01` Find leads | daily 08:00 | Apollo People Search by ICP, creates new HubSpot contacts |
-| `02` Enrich + dossier | every 15 min | Apollo enrichment, website text, Claude dossier and drafts, Telegram alert |
-| `03` Send approved | every 15 min, Mon-Fri 9-18 | Sends approved emails (and SMS with consent), logs to HubSpot |
-| `04` Follow-ups | daily 09:00 | Drafts follow-up 1 and 2 for review |
-| `05` Replies | every 15 min | Classifies replies, updates status, creates deals, stops sequences |
+| **Prospecting** | ICP search in Apollo (0 credits), dedup against HubSpot, suppression-list check, verified email, website read, AI dossier: who they are, likely pain, which of *your* offers fits, score 1-10 | Tune the ICP and offers; add leads from Sales Navigator by hand |
+| **First contact** | Email, SMS (consent only) and LinkedIn-note drafts; sending inside daily caps, random pauses, work hours; Art. 14 privacy footer; follow-up drafts on day 3 and 7 | Edit and approve each message; send LinkedIn notes yourself |
+| **Conversations** | Every reply classified (interested, not now, no, stop, GDPR, support, out of office); answer drafted with your booking link; sequence stopped; deal created for a first "interested"; "not now" scheduled for nurture in 90 days | Approve the answer |
+| **Meetings** | Calendly booking upserts the contact, logs the meeting, writes a pre-call brief (who, why they booked, pain, 5 discovery questions, objections, call goal) | Take the call, paste notes into `Call notes`, set `Call done` |
+| **After the call** | BANT summary, next steps, recap email draft | Approve the recap |
+| **Deals** | Daily digest of deals with no activity for 14 days; proposal draft from the call summary and your offer list (prices only from your list) | Move stages, set `Proposal status = Requested`, edit and send the proposal |
+| **Won** | Welcome email draft with your onboarding steps, contact marked as customer, kick-off task, first check-in scheduled | Approve, run the kick-off |
+| **Post-sale** | Check-in and NPS drafts every 90 days, NPS score saved from replies, renewal draft 60 days before `Renewal date`, nurture drafts for "not now" prospects | Approve |
+| **GDPR** | Opt-outs and erasures go to a hashed suppression list; HubSpot GDPR delete on `Erase confirmed`; weekly retention review | Verify requests, answer within one month, decide on retention |
+| **Assistant** | Telegram bot: `find <name>`, `draft <name>: <what>`, `approve <id>`, `today`; morning brief at 08:30 with the top 3 actions | Talk to it |
+
+## Scenarios
+
+| # | Name | Runs |
+| --- | --- | --- |
+| 00 | Manual lead intake (webhook) | instantly |
+| 01 | Find leads in Apollo | daily |
+| 02 | Enrich, AI dossier and drafts | every 15 min |
+| 03 | **Send approved emails** (the only sender) | every 15 min, weekdays 9-18 |
+| 04 | Draft follow-ups | daily |
+| 05 | Inbox: classify replies and draft answers | every 15 min |
+| 06 | Meeting booked: CRM + pre-call brief | instantly (Calendly webhook) |
+| 07 | After the call: summary, next steps, follow-up | every 15 min |
+| 08 | Stalled deals digest | daily |
+| 09 | Proposal draft | every 15 min |
+| 10 | Deal won: onboarding | hourly |
+| 11 / 11b | Check-ins, NPS, renewals, nurture / renewal radar | daily |
+| 12 / 12b | GDPR erase / weekly retention review | hourly / weekly |
+| 13 | Telegram assistant | instantly |
+| 14 | Morning brief | daily |
+
+You can run only the parts you need: prospecting alone is scenarios `00`-`05`.
+
+## The review screen is HubSpot
+
+All state lives in contact and deal properties (contact group **SDR Autopilot**, deal group **Sales Autopilot**), so the salesperson works in one place. Key fields:
+
+- `SDR status`: new, draft ready, approved, sent, in conversation, meeting booked, call done, customer, nurture, not interested, do not contact, GDPR request, retention review, erase confirmed and a few more.
+- `Draft email subject / body`: what will be sent. Edit freely before approving.
+- `AI lead score`, `AI dossier`, `AI pain hypothesis`, `AI suggested offer`, `AI pre-call brief`, `Call notes`, `AI call summary (BANT)`, `Next steps`, `GDPR lawful basis`.
+- Deals: `Proposal status`, `Proposal draft`, `Renewal date`.
 
 ## Quick start
 
 1. `pip install pyyaml`
-2. Copy the three files in `config/` from `*.example.yaml` to `*.yaml` and fill them in (sender, ICP, **your real offers**).
-3. `python tools/build_blueprints.py` builds your personalized blueprints in `make/blueprints-local/` (git-ignored, so your details never get committed).
-4. `HUBSPOT_TOKEN=... python tools/setup_hubspot.py` creates the HubSpot fields.
-5. Import each blueprint in Make, pick your connections, set the schedule from `schedules.json` in that folder.
-6. Warm up your sending mailbox for two weeks before turning on scenario `03`.
+2. Copy `config/*.example.yaml` to `config/*.yaml` and fill in: sender, legal details, ICP, **your real offers**.
+3. `python tools/build_blueprints.py` builds your blueprints into `make/blueprints-local/` (git-ignored). It refuses to build while example legal data or `REPLACE` placeholders remain.
+4. `HUBSPOT_TOKEN=... python tools/setup_hubspot.py` creates the contact and deal fields.
+5. In Make: create a data store `suppression`, import the blueprints, pick connections, set schedules from `schedules.json`.
+6. Warm up the sending mailbox for two weeks before turning on scenario `03`.
 
-The full walkthrough, with every click, is in [docs/setup.md](docs/setup.md).
+Full walkthrough: [docs/setup.md](docs/setup.md). EU rules and deliverability: [docs/compliance.md](docs/compliance.md).
 
 ## What you need
 
 | Service | Plan | Used for |
 | --- | --- | --- |
-| [Make.com](https://www.make.com) | any paid plan (scenarios run every 15 min) | orchestration |
-| [Apollo.io](https://www.apollo.io) | paid plan with API access, master API key | search (0 credits) and enrichment (credits) |
-| [Anthropic API](https://console.anthropic.com) | pay as you go | dossier, drafts, reply classification |
-| [HubSpot](https://www.hubspot.com) | any plan that allows custom contact properties | CRM and review screen |
+| [Make.com](https://www.make.com) | paid plan (15-minute schedules), EU zone recommended | orchestration |
+| [HubSpot](https://www.hubspot.com) | any plan with custom properties; EU data centre recommended | CRM and review screen |
+| [Anthropic API](https://console.anthropic.com) | pay as you go | dossiers, drafts, classification, briefs |
+| [Apollo.io](https://www.apollo.io) | paid plan with API access (master key) | search (0 credits) and enrichment |
 | Google Workspace mailbox on a **separate sending domain** | | sending and reading replies |
-| Telegram bot (optional) | free | alerts |
+| Telegram bot | free | alerts and assistant |
+| [Calendly](https://calendly.com) (optional) | a plan with webhooks | meeting bookings |
 | Twilio (optional) | pay as you go | SMS to consenting contacts |
-| LinkedIn Sales Navigator (optional) | Core for manual search; Advanced Plus for the official HubSpot sync | manual prospecting |
+| LinkedIn Sales Navigator (optional) | any | manual prospecting only |
 
-## Safety rails built in
+## Safety rails
 
-- **Approval gate.** Only contacts with `SDR status = Approved` are ever sent anything.
-- **Hard daily cap** per mailbox, counted from HubSpot, plus a per-run cap and random 1-4 minute pauses.
-- **Send window**: weekdays, working hours only.
-- **Verified emails only**: Apollo `email_status = verified`, everything else becomes `No verified email`.
-- **Score threshold**: leads below `min_score` are marked `Disqualified` and never alerted.
-- **Opt-out everywhere**: footer in every email, STOP in every SMS, "unsubscribe" replies set `Do not contact`.
-- **No LinkedIn automation.** No scraping, no auto-invites. See [why](docs/sales-navigator.md).
-- **No secrets in the repo.** Keys live only in your Make connections; tests fail if a key-like string is committed.
-
-Read [docs/compliance.md](docs/compliance.md) before your first send. It is not legal advice.
+- Approval gate on every message, enforced by a test.
+- Daily cap per mailbox counted from HubSpot, per-run cap, random 1-4 minute pauses, weekday send window.
+- Verified emails only; leads below `min_score` are disqualified.
+- GDPR Art. 14 notice in every cold email, opt-out handling, hashed suppression list, erasure, retention review.
+- SMS only with recorded consent.
+- No LinkedIn automation or scraping.
+- The AI may only offer what is in `offers.yaml` and only quote prices and results you wrote there.
+- No secrets in the repo: keys live in Make connections; a test fails on key-like strings.
 
 ## Customizing
 
-- Tone, length and structure of messages: edit `prompts/*.md`, rebuild.
-- Who to target: `config/icp.yaml` (any [Apollo People Search](https://docs.apollo.io/reference/people-api-search) filter).
-- What to offer: `config/offers.yaml`. Claude must pick from this list and cannot invent offers.
-- Limits and schedule: `config/settings.yaml`.
+- Message style and rules: `prompts/*.md` (plain Markdown), then rebuild.
+- Targeting: `config/icp.yaml` (any [Apollo People Search](https://docs.apollo.io/reference/people-api-search) filter).
+- Offers, prices, proof points: `config/offers.yaml`.
+- Limits, lifecycle timings, onboarding steps, schedule: `config/settings.yaml`.
 
 ## Contributing
 
-Issues and PRs are welcome: new CRMs (Pipedrive, Attio), other senders (Outlook, Instantly), n8n versions of the scenarios, more languages. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Issues and PRs welcome: Pipedrive / Attio versions, Outlook sender, n8n workflows, more languages. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

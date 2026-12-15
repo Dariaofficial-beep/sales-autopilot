@@ -11,18 +11,78 @@
       "fieldType": "select",
       "description": "Where the lead is in the SDR Autopilot flow. Set to Approved to send.",
       "options": [
-        {"label": "New", "value": "new"},
-        {"label": "Draft ready (review me)", "value": "draft_ready"},
-        {"label": "Approved (send)", "value": "approved"},
-        {"label": "Rejected", "value": "rejected"},
-        {"label": "Sent", "value": "sent"},
-        {"label": "Replied", "value": "replied"},
-        {"label": "Nurture (not now)", "value": "nurture"},
-        {"label": "Not interested", "value": "not_interested"},
-        {"label": "Do not contact", "value": "do_not_contact"},
-        {"label": "Disqualified (low score)", "value": "disqualified"},
-        {"label": "No verified email", "value": "no_email"},
-        {"label": "Error", "value": "error"}
+        {
+          "label": "New",
+          "value": "new"
+        },
+        {
+          "label": "Draft ready (review me)",
+          "value": "draft_ready"
+        },
+        {
+          "label": "Approved (send)",
+          "value": "approved"
+        },
+        {
+          "label": "Rejected",
+          "value": "rejected"
+        },
+        {
+          "label": "Sent (in sequence)",
+          "value": "sent"
+        },
+        {
+          "label": "In conversation",
+          "value": "in_conversation"
+        },
+        {
+          "label": "Meeting booked",
+          "value": "meeting_booked"
+        },
+        {
+          "label": "Call done (notes added)",
+          "value": "call_done"
+        },
+        {
+          "label": "Customer",
+          "value": "customer"
+        },
+        {
+          "label": "Nurture (not now)",
+          "value": "nurture"
+        },
+        {
+          "label": "Not interested",
+          "value": "not_interested"
+        },
+        {
+          "label": "Do not contact",
+          "value": "do_not_contact"
+        },
+        {
+          "label": "Disqualified (low score)",
+          "value": "disqualified"
+        },
+        {
+          "label": "No verified email",
+          "value": "no_email"
+        },
+        {
+          "label": "GDPR request (handle within 1 month)",
+          "value": "gdpr_request"
+        },
+        {
+          "label": "Retention review (erase or keep?)",
+          "value": "retention_review"
+        },
+        {
+          "label": "Erase confirmed (will be deleted)",
+          "value": "erase_confirmed"
+        },
+        {
+          "label": "Error",
+          "value": "error"
+        }
       ]
     },
     {
@@ -31,22 +91,90 @@
       "type": "enumeration",
       "fieldType": "select",
       "options": [
-        {"label": "Apollo", "value": "apollo"},
-        {"label": "Sales Navigator", "value": "sales_navigator"},
-        {"label": "Manual", "value": "manual"}
+        {
+          "label": "Apollo",
+          "value": "apollo"
+        },
+        {
+          "label": "Sales Navigator",
+          "value": "sales_navigator"
+        },
+        {
+          "label": "Manual",
+          "value": "manual"
+        },
+        {
+          "label": "Inbound booking",
+          "value": "inbound_booking"
+        }
       ]
     },
-    {"name": "sdr_apollo_id", "label": "Apollo person ID", "type": "string", "fieldType": "text"},
-    {"name": "sdr_linkedin_url", "label": "LinkedIn URL", "type": "string", "fieldType": "text"},
-    {"name": "sdr_ai_score", "label": "AI lead score (1-10)", "type": "number", "fieldType": "number"},
-    {"name": "sdr_ai_summary", "label": "AI dossier", "type": "string", "fieldType": "textarea"},
-    {"name": "sdr_ai_pain", "label": "AI pain hypothesis", "type": "string", "fieldType": "textarea"},
-    {"name": "sdr_ai_offer", "label": "AI suggested offer", "type": "string", "fieldType": "textarea"},
-    {"name": "sdr_ai_hook", "label": "AI opening hook", "type": "string", "fieldType": "textarea"},
-    {"name": "sdr_draft_email_subject", "label": "Draft email subject", "type": "string", "fieldType": "text"},
-    {"name": "sdr_draft_email_body", "label": "Draft email body", "type": "string", "fieldType": "textarea"},
-    {"name": "sdr_draft_sms", "label": "Draft SMS", "type": "string", "fieldType": "textarea"},
-    {"name": "sdr_draft_linkedin", "label": "Draft LinkedIn note", "type": "string", "fieldType": "textarea"},
+    {
+      "name": "sdr_apollo_id",
+      "label": "Apollo person ID",
+      "type": "string",
+      "fieldType": "text"
+    },
+    {
+      "name": "sdr_linkedin_url",
+      "label": "LinkedIn URL",
+      "type": "string",
+      "fieldType": "text"
+    },
+    {
+      "name": "sdr_ai_score",
+      "label": "AI lead score (1-10)",
+      "type": "number",
+      "fieldType": "number"
+    },
+    {
+      "name": "sdr_ai_summary",
+      "label": "AI dossier",
+      "type": "string",
+      "fieldType": "textarea"
+    },
+    {
+      "name": "sdr_ai_pain",
+      "label": "AI pain hypothesis",
+      "type": "string",
+      "fieldType": "textarea"
+    },
+    {
+      "name": "sdr_ai_offer",
+      "label": "AI suggested offer",
+      "type": "string",
+      "fieldType": "textarea"
+    },
+    {
+      "name": "sdr_ai_hook",
+      "label": "AI opening hook",
+      "type": "string",
+      "fieldType": "textarea"
+    },
+    {
+      "name": "sdr_draft_email_subject",
+      "label": "Draft email subject",
+      "type": "string",
+      "fieldType": "text"
+    },
+    {
+      "name": "sdr_draft_email_body",
+      "label": "Draft email body",
+      "type": "string",
+      "fieldType": "textarea"
+    },
+    {
+      "name": "sdr_draft_sms",
+      "label": "Draft SMS",
+      "type": "string",
+      "fieldType": "textarea"
+    },
+    {
+      "name": "sdr_draft_linkedin",
+      "label": "Draft LinkedIn note",
+      "type": "string",
+      "fieldType": "textarea"
+    },
     {
       "name": "sdr_sms_consent",
       "label": "SMS consent",
@@ -54,13 +182,224 @@
       "fieldType": "booleancheckbox",
       "description": "Tick only if the person agreed to receive SMS or gave you the number for that purpose.",
       "options": [
-        {"label": "Yes", "value": "true"},
-        {"label": "No", "value": "false"}
+        {
+          "label": "Yes",
+          "value": "true"
+        },
+        {
+          "label": "No",
+          "value": "false"
+        }
       ]
     },
-    {"name": "sdr_step", "label": "SDR sequence step", "type": "number", "fieldType": "number", "description": "Emails sent in the sequence so far."},
-    {"name": "sdr_last_sent_date", "label": "SDR last sent date", "type": "date", "fieldType": "date"},
-    {"name": "sdr_next_followup_date", "label": "SDR next follow-up date", "type": "date", "fieldType": "date"},
-    {"name": "sdr_last_reply_summary", "label": "SDR last reply (AI summary)", "type": "string", "fieldType": "textarea"}
+    {
+      "name": "sdr_step",
+      "label": "SDR sequence step",
+      "type": "number",
+      "fieldType": "number",
+      "description": "Emails sent in the sequence so far."
+    },
+    {
+      "name": "sdr_last_sent_date",
+      "label": "SDR last sent date",
+      "type": "date",
+      "fieldType": "date"
+    },
+    {
+      "name": "sdr_next_followup_date",
+      "label": "SDR next follow-up date",
+      "type": "date",
+      "fieldType": "date"
+    },
+    {
+      "name": "sdr_last_reply_summary",
+      "label": "SDR last reply (AI summary)",
+      "type": "string",
+      "fieldType": "textarea"
+    },
+    {
+      "name": "sdr_after_send",
+      "label": "Status after sending",
+      "type": "enumeration",
+      "fieldType": "select",
+      "options": [
+        {
+          "label": "Sent (cold sequence)",
+          "value": "sent"
+        },
+        {
+          "label": "In conversation",
+          "value": "in_conversation"
+        },
+        {
+          "label": "Customer",
+          "value": "customer"
+        },
+        {
+          "label": "Nurture",
+          "value": "nurture"
+        }
+      ],
+      "description": "Set by the drafting scenario; tells the sender which status to set once the approved email goes out."
+    },
+    {
+      "name": "sdr_lawful_basis",
+      "label": "GDPR lawful basis",
+      "type": "enumeration",
+      "fieldType": "select",
+      "options": [
+        {
+          "label": "Legitimate interest (B2B)",
+          "value": "legitimate_interest"
+        },
+        {
+          "label": "Consent",
+          "value": "consent"
+        },
+        {
+          "label": "Contract",
+          "value": "contract"
+        }
+      ]
+    },
+    {
+      "name": "sdr_call_notes",
+      "label": "Call notes (paste here, then set status Call done)",
+      "type": "string",
+      "fieldType": "textarea"
+    },
+    {
+      "name": "sdr_call_summary",
+      "label": "AI call summary (BANT)",
+      "type": "string",
+      "fieldType": "textarea"
+    },
+    {
+      "name": "sdr_next_steps",
+      "label": "Next steps",
+      "type": "string",
+      "fieldType": "textarea"
+    },
+    {
+      "name": "sdr_call_brief",
+      "label": "AI pre-call brief",
+      "type": "string",
+      "fieldType": "textarea"
+    },
+    {
+      "name": "sales_next_meeting",
+      "label": "Next meeting (start time)",
+      "type": "datetime",
+      "fieldType": "date"
+    },
+    {
+      "name": "sales_next_touch_date",
+      "label": "Next scheduled touch",
+      "type": "date",
+      "fieldType": "date"
+    },
+    {
+      "name": "sales_touch_reason",
+      "label": "Next touch reason",
+      "type": "enumeration",
+      "fieldType": "select",
+      "options": [
+        {
+          "label": "Check-in",
+          "value": "checkin"
+        },
+        {
+          "label": "NPS survey",
+          "value": "nps"
+        },
+        {
+          "label": "Renewal",
+          "value": "renewal"
+        },
+        {
+          "label": "Nurture re-engage",
+          "value": "nurture"
+        }
+      ]
+    },
+    {
+      "name": "sales_is_customer",
+      "label": "Is customer",
+      "type": "enumeration",
+      "fieldType": "select",
+      "options": [
+        {
+          "label": "Yes",
+          "value": "yes",
+          "displayOrder": 0
+        },
+        {
+          "label": "No",
+          "value": "no",
+          "displayOrder": 1
+        }
+      ]
+    },
+    {
+      "name": "cs_nps",
+      "label": "Last NPS score (0-10)",
+      "type": "number",
+      "fieldType": "number"
+    }
+  ],
+  "deal_group": {
+    "name": "sales_autopilot_deals",
+    "label": "Sales Autopilot"
+  },
+  "deal_properties": [
+    {
+      "name": "sales_proposal_status",
+      "label": "Proposal status",
+      "type": "enumeration",
+      "fieldType": "select",
+      "options": [
+        {
+          "label": "Requested (draft it)",
+          "value": "requested"
+        },
+        {
+          "label": "Draft ready (review)",
+          "value": "draft_ready"
+        },
+        {
+          "label": "Sent",
+          "value": "sent"
+        }
+      ],
+      "description": "Set to Requested and the system drafts a proposal into Proposal draft."
+    },
+    {
+      "name": "sales_proposal_draft",
+      "label": "Proposal draft",
+      "type": "string",
+      "fieldType": "textarea"
+    },
+    {
+      "name": "sales_onboarding_started",
+      "label": "Onboarding started",
+      "type": "enumeration",
+      "fieldType": "booleancheckbox",
+      "options": [
+        {
+          "label": "Yes",
+          "value": "true"
+        },
+        {
+          "label": "No",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "name": "sales_renewal_date",
+      "label": "Renewal date",
+      "type": "date",
+      "fieldType": "date"
+    }
   ]
 }

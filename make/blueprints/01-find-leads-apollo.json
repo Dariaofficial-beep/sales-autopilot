@@ -1,5 +1,5 @@
 {
-  "name": "SDR 1 - Find leads in Apollo",
+  "name": "Sales 01 - Find leads in Apollo",
   "flow": [
     {
       "id": 1,
@@ -65,25 +65,16 @@
       }
     },
     {
-      "id": 4,
-      "module": "hubspotcrm:MakeAPICall",
-      "version": 2,
+      "id": 5,
+      "module": "datastore:ExistRecord",
+      "version": 1,
       "parameters": {},
       "mapper": {
-        "url": "/crm/v3/objects/contacts",
-        "method": "POST",
-        "headers": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "qs": [],
-        "body": "{\n  \"properties\": {\n    \"firstname\": \"{{2.first_name}}\",\n    \"jobtitle\": \"{{2.title}}\",\n    \"company\": \"{{2.organization.name}}\",\n    \"sdr_apollo_id\": \"{{2.id}}\",\n    \"sdr_lead_source\": \"apollo\",\n    \"sdr_status\": \"new\"\n  }\n}"
+        "key": "{{sha256(lower(trim(ifempty(2.id; none))))}}"
       },
       "metadata": {
         "designer": {
-          "x": 1200,
+          "x": 1500,
           "y": 0
         }
       },
@@ -98,6 +89,87 @@
             }
           ]
         ]
+      }
+    },
+    {
+      "id": 6,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{2.first_name}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1800,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "Not on suppression list",
+        "conditions": [
+          [
+            {
+              "a": "{{5.exist}}",
+              "o": "boolean:equal",
+              "b": "false"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{2.title}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2100,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 8,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{2.organization.name}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2400,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 4,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"properties\": {\n    \"firstname\": {{6.json}},\n    \"jobtitle\": {{7.json}},\n    \"company\": {{8.json}},\n    \"sdr_apollo_id\": \"{{2.id}}\",\n    \"sdr_lead_source\": \"apollo\",\n    \"sdr_lawful_basis\": \"legitimate_interest\",\n    \"sdr_status\": \"new\"\n  }\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1200,
+          "y": 0
+        }
       }
     }
   ],

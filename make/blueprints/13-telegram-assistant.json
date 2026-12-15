@@ -1,0 +1,624 @@
+{
+  "name": "Sales 13 - Telegram assistant",
+  "flow": [
+    {
+      "id": 1,
+      "module": "telegram:WatchUpdates",
+      "version": 1,
+      "parameters": {},
+      "mapper": {},
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "anthropic-claude:createAMessage",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 2000,
+        "messages": [
+          {
+            "role": "user",
+            "inputType": "single",
+            "content": "You are the command parser for a sales assistant bot. The salesperson wrote a message in Telegram. Decide what they want.\n\nActions:\n- \"find\": tell me about a person or company. query = the name, company or email to search.\n- \"draft\": write an email to someone. query = who, instruction = what the email should say.\n- \"approve\": approve a draft for sending. query = the HubSpot contact ID (digits only). If no numeric ID is given, use \"help\".\n- \"today\": what needs my attention today.\n- \"help\": anything else, or unclear.\n\nReturn ONLY one JSON object, no markdown fences:\n{\"action\": \"find\", \"query\": \"...\", \"instruction\": \"...\"}\n\nMessage:\n{{1.message.text}}\n"
+          }
+        ]
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "Only my chat",
+        "conditions": [
+          [
+            {
+              "a": "{{1.message.chat.id}}",
+              "o": "text:equal",
+              "b": "000000000"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "module": "util:SetVariable2",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "name": "intent",
+        "value": "{{trim(replace(replace(get(map(2.content; text; type; text); 1); ```json; emptystring); ```; emptystring))}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 4,
+      "module": "json:ParseJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "json": "{{3.intent}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1200,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 5,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 1500,
+          "y": 0
+        }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 10,
+              "module": "hubspotcrm:MakeAPICall",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "url": "/crm/v3/objects/contacts/search",
+                "method": "POST",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "body": "{\n  \"query\": \"{{4.query}}\",\n  \"properties\": [\n    \"firstname\",\n    \"lastname\",\n    \"email\",\n    \"company\",\n    \"jobtitle\",\n    \"sdr_status\",\n    \"sdr_ai_score\",\n    \"sdr_ai_summary\",\n    \"sdr_last_reply_summary\",\n    \"sdr_next_steps\",\n    \"sales_is_customer\",\n    \"sales_next_meeting\"\n  ],\n  \"limit\": 5\n}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 3000,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "find",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{4.action}}",
+                      "o": "text:equal",
+                      "b": "find"
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "id": 11,
+              "module": "json:TransformToJSON",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "object": "{{10.body.results}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 3300,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 12,
+              "module": "anthropic-claude:createAMessage",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "model": "claude-sonnet-5-5",
+                "max_tokens": 2000,
+                "messages": [
+                  {
+                    "role": "user",
+                    "inputType": "single",
+                    "content": "You are a concise sales assistant for Alex at Acme Automation. Answer in the language of the question, max 150 words, plain text suitable for Telegram.\n\nUse ONLY the CRM records below. If nothing matches, say so and suggest a better search. End with the most useful next action (for example: \"Say: draft <name> <what to write>\").\n\nQuestion: {{1.message.text}}\n\nCRM records (JSON):\n{{11.json}}\n"
+                  }
+                ]
+              },
+              "metadata": {
+                "designer": {
+                  "x": 3600,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 13,
+              "module": "telegram:SendReplyMessage",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "chatId": "{{1.message.chat.id}}",
+                "text": "{{trim(replace(replace(get(map(12.content; text; type; text); 1); ```json; emptystring); ```; emptystring))}}",
+                "disableWebPagePreview": true
+              },
+              "metadata": {
+                "designer": {
+                  "x": 3900,
+                  "y": 0
+                }
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 20,
+              "module": "hubspotcrm:MakeAPICall",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "url": "/crm/v3/objects/contacts/search",
+                "method": "POST",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "body": "{\n  \"query\": \"{{4.query}}\",\n  \"properties\": [\n    \"firstname\",\n    \"lastname\",\n    \"email\",\n    \"phone\",\n    \"company\",\n    \"jobtitle\",\n    \"website\",\n    \"lifecyclestage\",\n    \"sdr_status\",\n    \"sdr_after_send\",\n    \"sdr_apollo_id\",\n    \"sdr_linkedin_url\",\n    \"sdr_ai_score\",\n    \"sdr_ai_summary\",\n    \"sdr_ai_pain\",\n    \"sdr_ai_offer\",\n    \"sdr_draft_email_subject\",\n    \"sdr_draft_email_body\",\n    \"sdr_draft_sms\",\n    \"sdr_sms_consent\",\n    \"sdr_step\",\n    \"sdr_last_reply_summary\",\n    \"sdr_call_notes\",\n    \"sdr_call_summary\",\n    \"sdr_next_steps\",\n    \"sales_is_customer\",\n    \"sales_touch_reason\",\n    \"cs_nps\"\n  ],\n  \"limit\": 1\n}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 6000,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "draft",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{4.action}}",
+                      "o": "text:equal",
+                      "b": "draft"
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "id": 21,
+              "module": "builtin:BasicFeeder",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "array": "{{20.body.results}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 6300,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 22,
+              "module": "json:TransformToJSON",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "object": "{{21.properties}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 6600,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 23,
+              "module": "anthropic-claude:createAMessage",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "model": "claude-sonnet-5-5",
+                "max_tokens": 2000,
+                "messages": [
+                  {
+                    "role": "user",
+                    "inputType": "single",
+                    "content": "Write an email from Alex at Acme Automation following this instruction from the salesperson:\n\n{{4.instruction}}\n\nUse the contact's language if the record shows it, else English. Plain text, max 150 words, no invented facts. Sign as Alex, Acme Automation.\n\nContact record (JSON):\n{{22.json}}\n\nReturn ONLY one JSON object, no markdown fences:\n{\"sdr_draft_email_subject\": \"...\", \"sdr_draft_email_body\": \"...\"}\n"
+                  }
+                ]
+              },
+              "metadata": {
+                "designer": {
+                  "x": 6900,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 24,
+              "module": "util:SetVariable2",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "name": "draft",
+                "value": "{{trim(replace(replace(get(map(23.content; text; type; text); 1); ```json; emptystring); ```; emptystring))}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 7200,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 25,
+              "module": "json:ParseJSON",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "json": "{{24.draft}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 7500,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 26,
+              "module": "hubspotcrm:MakeAPICall",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "url": "/crm/v3/objects/contacts/{{21.id}}",
+                "method": "PATCH",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "body": "{\"properties\": {{24.draft}}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 7800,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 27,
+              "module": "hubspotcrm:MakeAPICall",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "url": "/crm/v3/objects/contacts/{{21.id}}",
+                "method": "PATCH",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "body": "{\"properties\": {\"sdr_status\": \"draft_ready\", \"sdr_after_send\": \"{{if(21.properties.sales_is_customer = yes; customer; in_conversation)}}\"}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 8100,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 28,
+              "module": "telegram:SendReplyMessage",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "chatId": "{{1.message.chat.id}}",
+                "text": "Draft for {{21.properties.firstname}} {{21.properties.lastname}}:\n\n{{25.sdr_draft_email_subject}}\n\n{{25.sdr_draft_email_body}}\n\nSend it: approve {{21.id}}. Edit it in HubSpot first if needed.\nhttps://app.hubspot.com/contacts/00000000/record/0-1/{{21.id}}",
+                "disableWebPagePreview": true
+              },
+              "metadata": {
+                "designer": {
+                  "x": 8400,
+                  "y": 0
+                }
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 30,
+              "module": "hubspotcrm:MakeAPICall",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "url": "/crm/v3/objects/contacts/search",
+                "method": "POST",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"sdr_status\",\n          \"operator\": \"IN\",\n          \"values\": [\n            \"draft_ready\",\n            \"in_conversation\",\n            \"meeting_booked\",\n            \"gdpr_request\"\n          ]\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"firstname\",\n    \"lastname\",\n    \"email\",\n    \"company\",\n    \"jobtitle\",\n    \"sdr_status\",\n    \"sdr_ai_score\",\n    \"sdr_ai_summary\",\n    \"sdr_last_reply_summary\",\n    \"sdr_next_steps\",\n    \"sales_is_customer\",\n    \"sales_next_meeting\"\n  ],\n  \"limit\": 30\n}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 9000,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "today",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{4.action}}",
+                      "o": "text:equal",
+                      "b": "today"
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "id": 31,
+              "module": "json:TransformToJSON",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "object": "{{30.body.results}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 9300,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 32,
+              "module": "anthropic-claude:createAMessage",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "model": "claude-sonnet-5-5",
+                "max_tokens": 2000,
+                "messages": [
+                  {
+                    "role": "user",
+                    "inputType": "single",
+                    "content": "You are a concise sales assistant for Alex at Acme Automation. Answer in the language of the question, max 150 words, plain text suitable for Telegram.\n\nUse ONLY the CRM records below. If nothing matches, say so and suggest a better search. End with the most useful next action (for example: \"Say: draft <name> <what to write>\").\n\nQuestion: What needs my attention today? Group by: replies to answer, drafts to approve, meetings, GDPR.\n\nCRM records (JSON):\n{{31.json}}\n"
+                  }
+                ]
+              },
+              "metadata": {
+                "designer": {
+                  "x": 9600,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 33,
+              "module": "telegram:SendReplyMessage",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "chatId": "{{1.message.chat.id}}",
+                "text": "{{trim(replace(replace(get(map(32.content; text; type; text); 1); ```json; emptystring); ```; emptystring))}}",
+                "disableWebPagePreview": true
+              },
+              "metadata": {
+                "designer": {
+                  "x": 9900,
+                  "y": 0
+                }
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 40,
+              "module": "hubspotcrm:MakeAPICall",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "url": "/crm/v3/objects/contacts/{{4.query}}?properties=firstname,lastname,email,phone,company,jobtitle,website,lifecyclestage,sdr_status,sdr_after_send,sdr_apollo_id,sdr_linkedin_url,sdr_ai_score,sdr_ai_summary,sdr_ai_pain,sdr_ai_offer,sdr_draft_email_subject,sdr_draft_email_body,sdr_draft_sms,sdr_sms_consent,sdr_step,sdr_last_reply_summary,sdr_call_notes,sdr_call_summary,sdr_next_steps,sales_is_customer,sales_touch_reason,cs_nps",
+                "method": "GET",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": []
+              },
+              "metadata": {
+                "designer": {
+                  "x": 12000,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "approve with a numeric ID",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{4.action}}",
+                      "o": "text:equal",
+                      "b": "approve"
+                    },
+                    {
+                      "a": "{{4.query}}",
+                      "o": "text:pattern",
+                      "b": "^[0-9]+$"
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "id": 41,
+              "module": "hubspotcrm:MakeAPICall",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "url": "/crm/v3/objects/contacts/{{4.query}}",
+                "method": "PATCH",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "body": "{\"properties\": {\"sdr_status\": \"approved\"}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 12300,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "Only a draft waiting for review",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{40.body.properties.sdr_status}}",
+                      "o": "text:equal",
+                      "b": "draft_ready"
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "id": 42,
+              "module": "telegram:SendReplyMessage",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "chatId": "{{1.message.chat.id}}",
+                "text": "Approved: {{40.body.properties.firstname}} {{40.body.properties.lastname}}. It goes out in the next send window, within the daily limit.",
+                "disableWebPagePreview": true
+              },
+              "metadata": {
+                "designer": {
+                  "x": 12600,
+                  "y": 0
+                }
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 50,
+              "module": "telegram:SendReplyMessage",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "chatId": "{{1.message.chat.id}}",
+                "text": "I can do:\n- find <name, company or email>\n- draft <name>: <what to write>\n- approve <HubSpot contact ID>\n- today\nNothing is sent without your approval.",
+                "disableWebPagePreview": true
+              },
+              "metadata": {
+                "designer": {
+                  "x": 15000,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "help",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{4.action}}",
+                      "o": "text:equal",
+                      "b": "help"
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": true,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

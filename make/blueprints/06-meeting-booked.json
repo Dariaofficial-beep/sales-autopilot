@@ -1,0 +1,244 @@
+{
+  "name": "Sales 06 - Meeting booked: CRM + pre-call brief (Calendly webhook)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "gateway:CustomWebHook",
+      "version": 1,
+      "parameters": {
+        "maxResults": 1
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/batch/upsert",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"inputs\": [{\n    \"idProperty\": \"email\",\n    \"id\": \"{{lower(trim(1.payload.email))}}\",\n    \"properties\": {\n      \"email\": \"{{lower(trim(1.payload.email))}}\",\n      \"sdr_status\": \"meeting_booked\",\n      \"sales_next_meeting\": \"{{formatDate(1.payload.scheduled_event.start_time; x)}}\"\n    }\n  }]\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "New booking",
+        "conditions": [
+          [
+            {
+              "a": "{{1.event}}",
+              "o": "text:equal",
+              "b": "invitee.created"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{1.payload.scheduled_event.name}}: {{1.payload.name}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2700,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/meetings",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"properties\": {\n    \"hs_timestamp\": \"{{1.payload.scheduled_event.start_time}}\",\n    \"hs_meeting_title\": {{9.json}},\n    \"hs_meeting_start_time\": \"{{1.payload.scheduled_event.start_time}}\",\n    \"hs_meeting_end_time\": \"{{1.payload.scheduled_event.end_time}}\",\n    \"hs_meeting_outcome\": \"SCHEDULED\"\n  },\n  \"associations\": [{\"to\": {\"id\": \"{{get(get(2.body.results; 1); id)}}\"}, \"types\": [{\"associationCategory\": \"HUBSPOT_DEFINED\", \"associationTypeId\": 200}]}]\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 5,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/{{get(get(2.body.results; 1); id)}}?properties=firstname,lastname,email,phone,company,jobtitle,website,lifecyclestage,sdr_status,sdr_after_send,sdr_apollo_id,sdr_linkedin_url,sdr_ai_score,sdr_ai_summary,sdr_ai_pain,sdr_ai_offer,sdr_draft_email_subject,sdr_draft_email_body,sdr_draft_sms,sdr_sms_consent,sdr_step,sdr_last_reply_summary,sdr_call_notes,sdr_call_summary,sdr_next_steps,sales_is_customer,sales_touch_reason,cs_nps",
+        "method": "GET",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": []
+      },
+      "metadata": {
+        "designer": {
+          "x": 1500,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 6,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{5.body.properties}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1800,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 8,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{1.payload.questions_and_answers}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2400,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 7,
+      "module": "anthropic-claude:createAMessage",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 2000,
+        "messages": [
+          {
+            "role": "user",
+            "inputType": "single",
+            "content": "Write a one-page pre-call brief for Alex (Acme Automation) in English. Plain text, short lines, max 220 words. Use only the facts below; write \"unknown\" where a fact is missing.\n\nSections:\n1. Who: name, role, company, one line on what the company does.\n2. Why they booked: from their reply and our emails.\n3. Likely pain and the offer that fits (from the list below).\n4. Five discovery questions to qualify budget, authority, need and timing.\n5. Two likely objections and a short answer to each.\n6. Goal of the call: the next step to agree on.\n\nOur offers:\n1. AI lead response bot\n   - for: companies that get inbound leads via site forms, Instagram or WhatsApp\n   - problem: leads wait hours for a reply and go cold\n   - outcome: every lead answered in under 1 minute, qualified and booked into the calendar\n   - proof: REPLACE with a real result you can prove, or delete this line\n2. Sales back-office automation\n   - for: teams that copy data between CRM, spreadsheets and email by hand\n   - problem: managers spend 1-2 hours a day on data entry\n   - outcome: CRM, invoices and reports update automatically\n   - proof: REPLACE with a real result you can prove, or delete this line\n3. AI content system\n   - for: B2B companies with no time for regular social media\n   - problem: irregular posting, no inbound from social\n   - outcome: a month of on-brand posts generated and scheduled in one session\n   - proof: REPLACE with a real result you can prove, or delete this line\n\nMeeting: {{1.payload.scheduled_event.name}}, {{1.payload.scheduled_event.start_time}}. Their answers in the booking form: {{8.json}}\n\nContact record (JSON from the CRM):\n{{6.json}}\n\nReturn ONLY the brief text.\n"
+          }
+        ]
+      },
+      "metadata": {
+        "designer": {
+          "x": 2100,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 10,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{trim(replace(replace(get(map(7.content; text; type; text); 1); ```json; emptystring); ```; emptystring))}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 3000,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 11,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/{{get(get(2.body.results; 1); id)}}",
+        "method": "PATCH",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\"properties\": {\"sdr_call_brief\": {{10.json}}}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 3300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 12,
+      "module": "telegram:SendReplyMessage",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "chatId": "000000000",
+        "text": "Meeting booked: {{1.payload.name}} <{{1.payload.email}}>, {{formatDate(1.payload.scheduled_event.start_time; DD.MM HH:mm)}}\n\n{{trim(replace(replace(get(map(7.content; text; type; text); 1); ```json; emptystring); ```; emptystring))}}\nhttps://app.hubspot.com/contacts/00000000/record/0-1/{{get(get(2.body.results; 1); id)}}",
+        "disableWebPagePreview": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 3600,
+          "y": 0
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": true,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

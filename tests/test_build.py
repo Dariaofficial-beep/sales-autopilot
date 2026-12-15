@@ -14,7 +14,10 @@ KNOWN_MODULES = {
     "builtin:BasicFeeder", "builtin:Ignore", "builtin:Resume", "http:MakeRequest", "json:TransformToJSON",
     "json:ParseJSON", "anthropic-claude:createAMessage", "util:SetVariable2", "util:FunctionSleep",
     "telegram:SendReplyMessage", "google-email:ActionSendEmail", "google-email:TriggerNewEmail", "twilio:SendSMS",
+    "builtin:BasicRouter", "util:TextAggregator", "telegram:WatchUpdates", "datastore:ExistRecord",
+    "datastore:AddRecord",
 }
+EXPECTED_SCENARIOS = 17
 SECRET_PATTERNS = [r"pat-[a-z0-9]{2}-[0-9a-f-]{20,}", r"sk-ant-[A-Za-z0-9_-]{10,}", r"AC[0-9a-f]{32}",
                    r"\b\d{8,10}:[A-Za-z0-9_-]{35}\b", r"__IMTCONN__\"?:\s*\d"]
 
@@ -30,13 +33,24 @@ def walk(flow):
 def build(tmp):
     subprocess.run([sys.executable, str(ROOT / "tools" / "build_blueprints.py"), "--example", "--out", tmp],
                    check=True, capture_output=True)
-    return sorted(Path(tmp).glob("0*.json"))
+    return sorted(f for f in Path(tmp).glob("*.json") if f.name != "schedules.json")
+
+
+def body_as_json(body):
+    """Replace every {{mapping}} with a placeholder and parse the result: HubSpot bodies must stay valid JSON."""
+    body = re.sub(r"\{\{.*?\}\}", "\x00", body, flags=re.S)
+    out, in_str = [], False
+    for i, ch in enumerate(body):
+        if ch == '"' and (i == 0 or body[i - 1] != "\\"):
+            in_str = not in_str
+        out.append(("X" if in_str else '"X"') if ch == "\x00" else ch)
+    return json.loads("".join(out))
 
 
 def test_blueprints_build_and_use_known_modules():
     with tempfile.TemporaryDirectory() as tmp:
         files = build(tmp)
-        assert len(files) == 6
+        assert len(files) == EXPECTED_SCENARIOS
         for f in files:
             bp = json.loads(f.read_text())
             ids = [m["id"] for m in walk(bp["flow"])]
@@ -47,6 +61,22 @@ def test_blueprints_build_and_use_known_modules():
             for chunk in text.split("{{")[1:]:
                 assert "}}" in chunk, f"unclosed {{{{ mapping in {f.name}"
             assert not re.search(r"\[\[[A-Z_]+\]\]|<<[A-Z_]+>>", text), f"unfilled prompt placeholder in {f.name}"
+            for m in walk(bp["flow"]):
+                body = (m.get("mapper") or {}).get("body")
+                if body and m["module"] == "hubspotcrm:MakeAPICall":
+                    body_as_json(body)  # raises if a body is not valid JSON
+
+
+def test_only_one_scenario_sends_email():
+    """The human-approval rule: only scenario 03 sends, and only contacts with sdr_status = approved."""
+    with tempfile.TemporaryDirectory() as tmp:
+        for f in build(tmp):
+            bp = json.loads(f.read_text())
+            senders = [m for m in walk(bp["flow"]) if m["module"] in {"google-email:ActionSendEmail", "twilio:SendSMS"}]
+            if f.name.startswith("03-"):
+                assert senders and '\\"value\\": \\"approved\\"' in f.read_text()
+            else:
+                assert not senders, f"{f.name} must not send messages"
 
 
 def test_committed_blueprints_match_generator():
@@ -67,7 +97,8 @@ def test_no_secrets_in_repo():
 def test_hubspot_properties_cover_prompt_fields():
     spec = json.loads((ROOT / "hubspot" / "properties.json").read_text())
     names = {p["name"] for p in spec["contact_properties"]}
-    for prompt in ("01-dossier-and-drafts.md", "02-follow-up.md"):
+    for prompt in ("01-dossier-and-drafts.md", "02-follow-up.md", "05-after-call.md", "07-onboarding-welcome.md",
+                   "08-scheduled-touch.md", "11-assistant-draft.md"):
         keys = set(re.findall(r'"(sdr_[a-z_]+)"', (ROOT / "prompts" / prompt).read_text()))
         assert keys and keys <= names, f"{prompt} writes unknown properties: {keys - names}"
 

@@ -33,8 +33,53 @@
     "type": "daily",
     "time": "09:00"
   },
-  "05-classify-replies.json": {
+  "05-inbox-replies.json": {
     "type": "indefinitely",
     "interval": 900
+  },
+  "06-meeting-booked.json": {
+    "type": "immediately"
+  },
+  "07-after-call.json": {
+    "type": "indefinitely",
+    "interval": 900
+  },
+  "08-stalled-deals.json": {
+    "type": "daily",
+    "time": "08:30"
+  },
+  "09-proposal-draft.json": {
+    "type": "indefinitely",
+    "interval": 900
+  },
+  "10-won-onboarding.json": {
+    "type": "indefinitely",
+    "interval": 3600
+  },
+  "11-scheduled-touches.json": {
+    "type": "daily",
+    "time": "07:30"
+  },
+  "11b-renewal-radar.json": {
+    "type": "daily",
+    "time": "07:30"
+  },
+  "12-gdpr-erase.json": {
+    "type": "indefinitely",
+    "interval": 3600
+  },
+  "12b-retention-review.json": {
+    "type": "weekly",
+    "days": [
+      1
+    ],
+    "time": "07:30"
+  },
+  "13-telegram-assistant.json": {
+    "type": "immediately"
+  },
+  "14-morning-brief.json": {
+    "type": "daily",
+    "time": "08:30"
   }
 }

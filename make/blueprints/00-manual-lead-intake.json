@@ -1,5 +1,5 @@
 {
-  "name": "SDR 0 - Manual lead intake (webhook)",
+  "name": "Sales 00 - Manual lead intake (webhook)",
   "flow": [
     {
       "id": 1,
@@ -12,6 +12,115 @@
       "metadata": {
         "designer": {
           "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 5,
+      "module": "datastore:ExistRecord",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "key": "{{sha256(lower(trim(ifempty(1.email; none))))}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1500,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "gateway:WebhookRespond",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "status": 200,
+        "body": "{\"ok\": true, \"suppressed\": {{5.exist}}}",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 6,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{1.first_name}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1800,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "Not on suppression list",
+        "conditions": [
+          [
+            {
+              "a": "{{5.exist}}",
+              "o": "boolean:equal",
+              "b": "false"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{1.last_name}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2100,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 8,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{1.company}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2400,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 9,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{1.title}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2700,
           "y": 0
         }
       }
@@ -31,7 +140,7 @@
           }
         ],
         "qs": [],
-        "body": "{\n  \"properties\": {\n    \"firstname\": \"{{1.first_name}}\",\n    \"lastname\": \"{{1.last_name}}\",\n    \"email\": \"{{1.email}}\",\n    \"phone\": \"{{1.phone}}\",\n    \"company\": \"{{1.company}}\",\n    \"website\": \"{{1.website}}\",\n    \"jobtitle\": \"{{1.title}}\",\n    \"sdr_linkedin_url\": \"{{1.linkedin_url}}\",\n    \"sdr_sms_consent\": \"{{ifempty(1.sms_consent; false)}}\",\n    \"sdr_lead_source\": \"{{ifempty(1.source; manual)}}\",\n    \"sdr_status\": \"new\"\n  }\n}"
+        "body": "{\n  \"properties\": {\n    \"firstname\": {{6.json}},\n    \"lastname\": {{7.json}},\n    \"email\": \"{{lower(trim(1.email))}}\",\n    \"phone\": \"{{1.phone}}\",\n    \"company\": {{8.json}},\n    \"website\": \"{{1.website}}\",\n    \"jobtitle\": {{9.json}},\n    \"sdr_linkedin_url\": \"{{1.linkedin_url}}\",\n    \"sdr_sms_consent\": \"{{ifempty(1.sms_consent; false)}}\",\n    \"sdr_lead_source\": \"{{ifempty(1.source; manual)}}\",\n    \"sdr_lawful_basis\": \"{{ifempty(1.lawful_basis; legitimate_interest)}}\",\n    \"sdr_status\": \"new\"\n  }\n}"
       },
       "metadata": {
         "designer": {
@@ -48,34 +157,12 @@
           "mapper": {},
           "metadata": {
             "designer": {
-              "x": 600,
+              "x": 1200,
               "y": 150
             }
           }
         }
       ]
-    },
-    {
-      "id": 3,
-      "module": "gateway:WebhookRespond",
-      "version": 1,
-      "parameters": {},
-      "mapper": {
-        "status": 200,
-        "body": "{\"ok\": true, \"contact_id\": \"{{2.body.id}}\"}",
-        "headers": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ]
-      },
-      "metadata": {
-        "designer": {
-          "x": 900,
-          "y": 0
-        }
-      }
     }
   ],
   "metadata": {

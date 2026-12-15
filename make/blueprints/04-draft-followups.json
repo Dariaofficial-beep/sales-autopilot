@@ -1,5 +1,5 @@
 {
-  "name": "SDR 4 - Draft follow-ups",
+  "name": "Sales 04 - Draft follow-ups",
   "flow": [
     {
       "id": 1,
@@ -16,7 +16,7 @@
           }
         ],
         "qs": [],
-        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"sdr_status\",\n          \"operator\": \"EQ\",\n          \"value\": \"sent\"\n        },\n        {\n          \"propertyName\": \"sdr_next_followup_date\",\n          \"operator\": \"LTE\",\n          \"value\": \"{{formatDate(parseDate(formatDate(now; YYYY-MM-DD; UTC); YYYY-MM-DD; UTC); x)}}\"\n        },\n        {\n          \"propertyName\": \"sdr_step\",\n          \"operator\": \"LT\",\n          \"value\": \"3\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"firstname\",\n    \"lastname\",\n    \"email\",\n    \"phone\",\n    \"company\",\n    \"jobtitle\",\n    \"website\",\n    \"sdr_status\",\n    \"sdr_apollo_id\",\n    \"sdr_linkedin_url\",\n    \"sdr_ai_score\",\n    \"sdr_ai_summary\",\n    \"sdr_ai_pain\",\n    \"sdr_ai_offer\",\n    \"sdr_draft_email_subject\",\n    \"sdr_draft_email_body\",\n    \"sdr_draft_sms\",\n    \"sdr_sms_consent\",\n    \"sdr_step\"\n  ],\n  \"limit\": 50\n}"
+        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"sdr_status\",\n          \"operator\": \"EQ\",\n          \"value\": \"sent\"\n        },\n        {\n          \"propertyName\": \"sdr_next_followup_date\",\n          \"operator\": \"LTE\",\n          \"value\": \"{{formatDate(parseDate(formatDate(now; YYYY-MM-DD; UTC); YYYY-MM-DD; UTC); x)}}\"\n        },\n        {\n          \"propertyName\": \"sdr_step\",\n          \"operator\": \"LT\",\n          \"value\": \"3\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"firstname\",\n    \"lastname\",\n    \"email\",\n    \"phone\",\n    \"company\",\n    \"jobtitle\",\n    \"website\",\n    \"lifecyclestage\",\n    \"sdr_status\",\n    \"sdr_after_send\",\n    \"sdr_apollo_id\",\n    \"sdr_linkedin_url\",\n    \"sdr_ai_score\",\n    \"sdr_ai_summary\",\n    \"sdr_ai_pain\",\n    \"sdr_ai_offer\",\n    \"sdr_draft_email_subject\",\n    \"sdr_draft_email_body\",\n    \"sdr_draft_sms\",\n    \"sdr_sms_consent\",\n    \"sdr_step\",\n    \"sdr_last_reply_summary\",\n    \"sdr_call_notes\",\n    \"sdr_call_summary\",\n    \"sdr_next_steps\",\n    \"sales_is_customer\",\n    \"sales_touch_reason\",\n    \"cs_nps\"\n  ],\n  \"limit\": 50\n}"
       },
       "metadata": {
         "designer": {
@@ -149,7 +149,7 @@
       "parameters": {},
       "mapper": {
         "chatId": "000000000",
-        "text": "Follow-up draft ready: {{2.properties.firstname}} {{2.properties.lastname}} ({{2.properties.company}}), step {{2.properties.sdr_step}}\nhttps://app.hubspot.com/contacts/00000000/record/0-1/{{2.id}}",
+        "text": "Follow-up draft ready: {{2.properties.firstname}} {{2.properties.lastname}} ({{2.properties.company}}), step {{2.properties.sdr_step}}\nApprove: approve {{2.id}}\nhttps://app.hubspot.com/contacts/00000000/record/0-1/{{2.id}}",
         "disableWebPagePreview": true
       },
       "metadata": {

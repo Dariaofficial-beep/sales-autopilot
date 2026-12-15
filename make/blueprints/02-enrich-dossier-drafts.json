@@ -1,5 +1,5 @@
 {
-  "name": "SDR 2 - Enrich, AI dossier and drafts",
+  "name": "Sales 02 - Enrich, AI dossier and drafts",
   "flow": [
     {
       "id": 1,
@@ -16,7 +16,7 @@
           }
         ],
         "qs": [],
-        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"sdr_status\",\n          \"operator\": \"EQ\",\n          \"value\": \"new\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"firstname\",\n    \"lastname\",\n    \"email\",\n    \"phone\",\n    \"company\",\n    \"jobtitle\",\n    \"website\",\n    \"sdr_status\",\n    \"sdr_apollo_id\",\n    \"sdr_linkedin_url\",\n    \"sdr_ai_score\",\n    \"sdr_ai_summary\",\n    \"sdr_ai_pain\",\n    \"sdr_ai_offer\",\n    \"sdr_draft_email_subject\",\n    \"sdr_draft_email_body\",\n    \"sdr_draft_sms\",\n    \"sdr_sms_consent\",\n    \"sdr_step\"\n  ],\n  \"limit\": 10\n}"
+        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"sdr_status\",\n          \"operator\": \"EQ\",\n          \"value\": \"new\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"firstname\",\n    \"lastname\",\n    \"email\",\n    \"phone\",\n    \"company\",\n    \"jobtitle\",\n    \"website\",\n    \"lifecyclestage\",\n    \"sdr_status\",\n    \"sdr_after_send\",\n    \"sdr_apollo_id\",\n    \"sdr_linkedin_url\",\n    \"sdr_ai_score\",\n    \"sdr_ai_summary\",\n    \"sdr_ai_pain\",\n    \"sdr_ai_offer\",\n    \"sdr_draft_email_subject\",\n    \"sdr_draft_email_body\",\n    \"sdr_draft_sms\",\n    \"sdr_sms_consent\",\n    \"sdr_step\",\n    \"sdr_last_reply_summary\",\n    \"sdr_call_notes\",\n    \"sdr_call_summary\",\n    \"sdr_next_steps\",\n    \"sales_is_customer\",\n    \"sales_touch_reason\",\n    \"cs_nps\"\n  ],\n  \"limit\": 10\n}"
       },
       "metadata": {
         "designer": {
@@ -104,191 +104,306 @@
       ]
     },
     {
-      "id": 4,
-      "module": "http:MakeRequest",
-      "version": 4,
-      "parameters": {
-        "authenticationType": "noAuth"
-      },
+      "id": 30,
+      "module": "datastore:ExistRecord",
+      "version": 1,
+      "parameters": {},
       "mapper": {
-        "url": "{{3.body.person.organization.website_url}}",
-        "method": "get",
-        "headers": [],
-        "queryParameters": [],
-        "contentType": "",
-        "parseResponse": false
+        "key": "{{sha256(lower(trim(ifempty(3.body.person.email; none))))}}"
       },
       "metadata": {
         "designer": {
-          "x": 1200,
+          "x": 9000,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 32,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 9600,
           "y": 0
         }
       },
-      "onerror": [
+      "routes": [
         {
-          "id": 22,
-          "module": "builtin:Resume",
-          "version": 1,
-          "parameters": {},
-          "mapper": {},
-          "metadata": {
-            "designer": {
-              "x": 6600,
-              "y": 150
-            }
-          }
-        }
-      ]
-    },
-    {
-      "id": 5,
-      "module": "json:TransformToJSON",
-      "version": 1,
-      "parameters": {},
-      "mapper": {
-        "object": "{{3.body.person}}"
-      },
-      "metadata": {
-        "designer": {
-          "x": 1500,
-          "y": 0
-        }
-      }
-    },
-    {
-      "id": 6,
-      "module": "anthropic-claude:createAMessage",
-      "version": 1,
-      "parameters": {},
-      "mapper": {
-        "model": "claude-sonnet-5-5",
-        "max_tokens": 2000,
-        "messages": [
-          {
-            "role": "user",
-            "inputType": "single",
-            "content": "You are a senior B2B SDR researcher working for Acme Automation.\nYour job: turn raw prospect data into a short, factual dossier and first-touch drafts that a human will review before anything is sent.\n\n## What we sell (pick ONLY from this list)\n\n1. AI lead response bot\n   - for: companies that get inbound leads via site forms, Instagram or WhatsApp\n   - problem: leads wait hours for a reply and go cold\n   - outcome: every lead answered in under 1 minute, qualified and booked into the calendar\n   - proof: REPLACE with a real result you can prove, or delete this line\n2. Sales back-office automation\n   - for: teams that copy data between CRM, spreadsheets and email by hand\n   - problem: managers spend 1-2 hours a day on data entry\n   - outcome: CRM, invoices and reports update automatically\n   - proof: REPLACE with a real result you can prove, or delete this line\n3. AI content system\n   - for: B2B companies with no time for regular social media\n   - problem: irregular posting, no inbound from social\n   - outcome: a month of on-brand posts generated and scheduled in one session\n   - proof: REPLACE with a real result you can prove, or delete this line\n\n## Ideal customer profile\n\nOwners, CEOs and operations heads of service companies with 10-200 employees in the EU and UK that still run sales and back office manually.\n\n## Rules\n\n- Use only facts present in the data below. If a fact is missing, say \"unknown\". Never invent numbers, clients, news or quotes.\n- Write all text fields in English.\n- The email: plain text, max 120 words, no links, no images, no attachments, no exclamation marks, no buzzwords (\"revolutionary\", \"synergy\", \"game-changer\"). One concrete observation about them in the first sentence, one sentence on the problem, one sentence on the offer with an outcome, one soft question as call to action (e.g. \"Worth a 15-minute call next week?\"). Sign as Alex, Acme Automation.\n- The subject: 2-6 words, lowercase is fine, no clickbait, no \"Re:\" or \"Fwd:\".\n- The SMS: max 160 characters, starts with who is writing (Alex, Acme Automation), one line of value, ends with \"Reply STOP to opt out\".\n- The LinkedIn note: max 280 characters, no pitch, a reason to connect.\n- Score 1-10 = how well this lead fits the ICP and how likely the offer solves a visible problem. Below 6 means \"do not contact\"; still fill every field.\n\n## Output format\n\nReturn ONLY one JSON object, no markdown fences, no commentary. All values are strings except sdr_ai_score (integer).\n\n{\n  \"sdr_ai_score\": 7,\n  \"sdr_ai_summary\": \"2-4 sentences: who the person is, what the company does, size, market, recent changes.\",\n  \"sdr_ai_pain\": \"1-2 specific, evidence-based problems.\",\n  \"sdr_ai_offer\": \"exact offer name from the list + one sentence why\",\n  \"sdr_ai_hook\": \"the concrete fact used to open the email\",\n  \"sdr_draft_email_subject\": \"...\",\n  \"sdr_draft_email_body\": \"...\",\n  \"sdr_draft_sms\": \"...\",\n  \"sdr_draft_linkedin\": \"...\"\n}\n\n## Prospect data (from Apollo, JSON)\n\n{{5.json}}\n\n## Company website text (may be empty or truncated)\n\n{{substring(stripHTML(ifempty(4.data; emptystring)); 0; 6000)}}\n"
-          }
-        ]
-      },
-      "metadata": {
-        "designer": {
-          "x": 1800,
-          "y": 0
-        }
-      }
-    },
-    {
-      "id": 7,
-      "module": "util:SetVariable2",
-      "version": 1,
-      "parameters": {},
-      "mapper": {
-        "name": "dossier",
-        "value": "{{trim(replace(replace(get(map(6.content; text; type; text); 1); ```json; emptystring); ```; emptystring))}}"
-      },
-      "metadata": {
-        "designer": {
-          "x": 2100,
-          "y": 0
-        }
-      }
-    },
-    {
-      "id": 8,
-      "module": "json:ParseJSON",
-      "version": 1,
-      "parameters": {},
-      "mapper": {
-        "json": "{{7.dossier}}"
-      },
-      "metadata": {
-        "designer": {
-          "x": 2400,
-          "y": 0
-        }
-      }
-    },
-    {
-      "id": 9,
-      "module": "hubspotcrm:MakeAPICall",
-      "version": 2,
-      "parameters": {},
-      "mapper": {
-        "url": "/crm/v3/objects/contacts/{{2.id}}",
-        "method": "PATCH",
-        "headers": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "qs": [],
-        "body": "{\"properties\": {{7.dossier}}}"
-      },
-      "metadata": {
-        "designer": {
-          "x": 2700,
-          "y": 0
-        }
-      }
-    },
-    {
-      "id": 10,
-      "module": "hubspotcrm:MakeAPICall",
-      "version": 2,
-      "parameters": {},
-      "mapper": {
-        "url": "/crm/v3/objects/contacts/{{2.id}}",
-        "method": "PATCH",
-        "headers": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "qs": [],
-        "body": "{\n  \"properties\": {\n    \"email\": \"{{if(3.body.person.email_status = verified; 3.body.person.email; emptystring)}}\",\n    \"lastname\": \"{{ifempty(2.properties.lastname; 3.body.person.last_name)}}\",\n    \"jobtitle\": \"{{ifempty(3.body.person.title; 2.properties.jobtitle)}}\",\n    \"website\": \"{{ifempty(2.properties.website; 3.body.person.organization.website_url)}}\",\n    \"sdr_linkedin_url\": \"{{ifempty(2.properties.sdr_linkedin_url; 3.body.person.linkedin_url)}}\",\n    \"sdr_status\": \"{{if(if(3.body.person.email_status = verified; 3.body.person.email; emptystring); if(8.sdr_ai_score >= 6; draft_ready; disqualified); no_email)}}\"\n  }\n}"
-      },
-      "metadata": {
-        "designer": {
-          "x": 3000,
-          "y": 0
-        }
-      }
-    },
-    {
-      "id": 11,
-      "module": "telegram:SendReplyMessage",
-      "version": 1,
-      "parameters": {},
-      "mapper": {
-        "chatId": "000000000",
-        "text": "Draft ready to review: {{2.properties.firstname}} {{3.body.person.last_name}}, {{3.body.person.title}} at {{3.body.person.organization.name}}\nScore: {{8.sdr_ai_score}}/10\nOffer: {{8.sdr_ai_offer}}\nSubject: {{8.sdr_draft_email_subject}}\nhttps://app.hubspot.com/contacts/00000000/record/0-1/{{2.id}}",
-        "disableWebPagePreview": true
-      },
-      "metadata": {
-        "designer": {
-          "x": 3300,
-          "y": 0
-        }
-      },
-      "filter": {
-        "name": "Worth contacting",
-        "conditions": [
-          [
+          "flow": [
             {
-              "a": "{{8.sdr_ai_score}}",
-              "o": "number:greaterorequal",
-              "b": "6"
+              "id": 4,
+              "module": "http:MakeRequest",
+              "version": 4,
+              "parameters": {
+                "authenticationType": "noAuth"
+              },
+              "mapper": {
+                "url": "{{3.body.person.organization.website_url}}",
+                "method": "get",
+                "headers": [],
+                "queryParameters": [],
+                "contentType": "",
+                "parseResponse": false
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1200,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "Not suppressed",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{30.exist}}",
+                      "o": "boolean:equal",
+                      "b": "false"
+                    }
+                  ]
+                ]
+              },
+              "onerror": [
+                {
+                  "id": 22,
+                  "module": "builtin:Resume",
+                  "version": 1,
+                  "parameters": {},
+                  "mapper": {},
+                  "metadata": {
+                    "designer": {
+                      "x": 6600,
+                      "y": 150
+                    }
+                  }
+                }
+              ]
             },
             {
-              "a": "{{if(3.body.person.email_status = verified; 3.body.person.email; emptystring)}}",
-              "o": "exist"
+              "id": 5,
+              "module": "json:TransformToJSON",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "object": "{{3.body.person}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1500,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 6,
+              "module": "anthropic-claude:createAMessage",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "model": "claude-sonnet-5-5",
+                "max_tokens": 2000,
+                "messages": [
+                  {
+                    "role": "user",
+                    "inputType": "single",
+                    "content": "You are a senior B2B SDR researcher working for Acme Automation.\nYour job: turn raw prospect data into a short, factual dossier and first-touch drafts that a human will review before anything is sent.\n\n## What we sell (pick ONLY from this list)\n\n1. AI lead response bot\n   - for: companies that get inbound leads via site forms, Instagram or WhatsApp\n   - problem: leads wait hours for a reply and go cold\n   - outcome: every lead answered in under 1 minute, qualified and booked into the calendar\n   - proof: REPLACE with a real result you can prove, or delete this line\n2. Sales back-office automation\n   - for: teams that copy data between CRM, spreadsheets and email by hand\n   - problem: managers spend 1-2 hours a day on data entry\n   - outcome: CRM, invoices and reports update automatically\n   - proof: REPLACE with a real result you can prove, or delete this line\n3. AI content system\n   - for: B2B companies with no time for regular social media\n   - problem: irregular posting, no inbound from social\n   - outcome: a month of on-brand posts generated and scheduled in one session\n   - proof: REPLACE with a real result you can prove, or delete this line\n\n## Ideal customer profile\n\nOwners, CEOs and operations heads of service companies with 10-200 employees in the EU and UK that still run sales and back office manually.\n\n## Rules\n\n- Use only facts present in the data below. If a fact is missing, say \"unknown\". Never invent numbers, clients, news or quotes.\n- Write all text fields in English.\n- The email: plain text, max 120 words, no links, no images, no attachments, no exclamation marks, no buzzwords (\"revolutionary\", \"synergy\", \"game-changer\"). One concrete observation about them in the first sentence, one sentence on the problem, one sentence on the offer with an outcome, one soft question as call to action (e.g. \"Worth a 15-minute call next week?\"). Sign as Alex, Acme Automation.\n- The subject: 2-6 words, lowercase is fine, no clickbait, no \"Re:\" or \"Fwd:\".\n- The SMS: max 160 characters, starts with who is writing (Alex, Acme Automation), one line of value, ends with \"Reply STOP to opt out\".\n- The LinkedIn note: max 280 characters, no pitch, a reason to connect.\n- Score 1-10 = how well this lead fits the ICP and how likely the offer solves a visible problem. Below 6 means \"do not contact\"; still fill every field.\n\n## Output format\n\nReturn ONLY one JSON object, no markdown fences, no commentary. All values are strings except sdr_ai_score (integer).\n\n{\n  \"sdr_ai_score\": 7,\n  \"sdr_ai_summary\": \"2-4 sentences: who the person is, what the company does, size, market, recent changes.\",\n  \"sdr_ai_pain\": \"1-2 specific, evidence-based problems.\",\n  \"sdr_ai_offer\": \"exact offer name from the list + one sentence why\",\n  \"sdr_ai_hook\": \"the concrete fact used to open the email\",\n  \"sdr_draft_email_subject\": \"...\",\n  \"sdr_draft_email_body\": \"...\",\n  \"sdr_draft_sms\": \"...\",\n  \"sdr_draft_linkedin\": \"...\"\n}\n\n## Prospect data (from Apollo, JSON)\n\n{{5.json}}\n\n## Company website text (may be empty or truncated)\n\n{{substring(stripHTML(ifempty(4.data; emptystring)); 0; 6000)}}\n"
+                  }
+                ]
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1800,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 7,
+              "module": "util:SetVariable2",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "name": "dossier",
+                "value": "{{trim(replace(replace(get(map(6.content; text; type; text); 1); ```json; emptystring); ```; emptystring))}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 2100,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 8,
+              "module": "json:ParseJSON",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "json": "{{7.dossier}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 2400,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 9,
+              "module": "hubspotcrm:MakeAPICall",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "url": "/crm/v3/objects/contacts/{{2.id}}",
+                "method": "PATCH",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "body": "{\"properties\": {{7.dossier}}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 2700,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 12,
+              "module": "json:TransformToJSON",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "object": "{{ifempty(2.properties.lastname; 3.body.person.last_name)}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 3600,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 13,
+              "module": "json:TransformToJSON",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "object": "{{ifempty(3.body.person.title; 2.properties.jobtitle)}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 3900,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 10,
+              "module": "hubspotcrm:MakeAPICall",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "url": "/crm/v3/objects/contacts/{{2.id}}",
+                "method": "PATCH",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "body": "{\n  \"properties\": {\n    \"email\": \"{{if(3.body.person.email_status = verified; 3.body.person.email; emptystring)}}\",\n    \"lastname\": {{12.json}},\n    \"jobtitle\": {{13.json}},\n    \"website\": \"{{ifempty(2.properties.website; 3.body.person.organization.website_url)}}\",\n    \"sdr_linkedin_url\": \"{{ifempty(2.properties.sdr_linkedin_url; 3.body.person.linkedin_url)}}\",\n    \"sdr_status\": \"{{if(if(3.body.person.email_status = verified; 3.body.person.email; emptystring); if(8.sdr_ai_score >= 6; draft_ready; disqualified); no_email)}}\"\n  }\n}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 3000,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 11,
+              "module": "telegram:SendReplyMessage",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "chatId": "000000000",
+                "text": "Draft ready to review: {{2.properties.firstname}} {{3.body.person.last_name}}, {{3.body.person.title}} at {{3.body.person.organization.name}}\nScore: {{8.sdr_ai_score}}/10\nOffer: {{8.sdr_ai_offer}}\nSubject: {{8.sdr_draft_email_subject}}\nApprove: set status to approved in HubSpot, or reply here: approve {{2.id}}\nhttps://app.hubspot.com/contacts/00000000/record/0-1/{{2.id}}",
+                "disableWebPagePreview": true
+              },
+              "metadata": {
+                "designer": {
+                  "x": 3300,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "Worth contacting",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{8.sdr_ai_score}}",
+                      "o": "number:greaterorequal",
+                      "b": "6"
+                    },
+                    {
+                      "a": "{{if(3.body.person.email_status = verified; 3.body.person.email; emptystring)}}",
+                      "o": "exist"
+                    }
+                  ]
+                ]
+              }
             }
           ]
-        ]
-      }
+        },
+        {
+          "flow": [
+            {
+              "id": 31,
+              "module": "hubspotcrm:MakeAPICall",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "url": "/crm/v3/objects/contacts/{{2.id}}",
+                "method": "PATCH",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "body": "{\"properties\": {\"sdr_status\": \"do_not_contact\"}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 9300,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "On suppression list",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{30.exist}}",
+                      "o": "boolean:equal",
+                      "b": "true"
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "metadata": {

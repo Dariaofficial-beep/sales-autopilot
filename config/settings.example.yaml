@@ -4,20 +4,37 @@
 sender:
   name: "Alex"                       # who signs the emails
   company: "Acme Automation"          # your company
-  language: "English"                 # language of all drafts, e.g. "Ukrainian", "English", "Polish"
-  # Footer appended to every cold email. Required by most anti-spam laws.
-  email_footer: "If this is not relevant, just reply \"no\" and I will not write again."
+  language: "English"                 # language of all drafts, e.g. "English", "German", "Polish", "Ukrainian"
+  booking_url: "https://calendly.com/your-name/30min"   # meeting link used in reply drafts and renewals
   sms_optout: "Reply STOP to opt out"
+
+# EU / GDPR. Every first email carries an Art. 14 notice (who you are, where the data came from,
+# why you process it, how to object or get it deleted). Fill in your real details.
+legal:
+  legal_name: "Acme Automation GmbH"
+  address: "Example Street 1, 10115 Berlin, Germany"
+  privacy_notice_url: "https://example.com/privacy"
+  data_source: "public business profiles (Apollo.io, company website)"
+  lawful_basis: "legitimate_interest"     # B2B outreach to work addresses; SMS needs consent
+  # Appended to every email. {legal_name}, {address}, {privacy_notice_url}, {data_source} are filled in.
+  email_footer: |
+    --
+    {legal_name}, {address}
+    I found your work contact in {data_source} and am writing because it may be relevant to your role (legitimate interest, GDPR Art. 6(1)(f)).
+    Not interested? Reply "no" and I will not write again. Reply "delete my data" and we erase it within 30 days.
+    Privacy notice: {privacy_notice_url}
 
 hubspot:
   # Your HubSpot account (portal) ID, used only to build record links in Telegram alerts.
   portal_id: "00000000"
-  # Optional: the pipeline stage ID new deals start in (Settings > Objects > Deals > Pipelines).
-  deal_stage_id: "appointmentscheduled"
+  # Pipeline and stage IDs: Settings > Objects > Deals > Pipelines.
   deal_pipeline_id: "default"
+  deal_stage_new: "appointmentscheduled"   # stage for a deal created from an interested reply
+  deal_stage_won: "closedwon"
+  deal_stages_closed: ["closedwon", "closedlost"]
 
 telegram:
-  # Chat where the bot sends "draft ready" and "new reply" alerts. Get it from @userinfobot.
+  # Chat where the bot sends alerts and where the assistant listens. Get it from @userinfobot.
   chat_id: "000000000"
 
 sms:
@@ -33,7 +50,7 @@ limits:
   new_leads_per_day: 25          # Apollo search page size (search itself costs 0 credits)
   search_pages: 20               # a random page 1..N is fetched each day; duplicates are skipped
   enrich_per_run: 10             # contacts enriched every 15 min (each = 1 Apollo enrichment credit)
-  min_score: 6                   # leads scored below this never get drafts approved
+  min_score: 6                   # leads scored below this are disqualified
   emails_per_day: 20             # hard daily cap per mailbox. Start at 10, grow to 30-40 over weeks.
   emails_per_run: 3              # max sends per 15-minute run
   delay_min_seconds: 60          # random pause between two emails
@@ -43,10 +60,28 @@ limits:
   followup_days: [3, 4]          # days after email 1 -> follow-up 1, after follow-up 1 -> follow-up 2
   max_steps: 3                   # first email + 2 follow-ups
 
+# Full cycle: deals, post-sale and data retention.
+lifecycle:
+  stalled_deal_days: 14          # open deal not touched for N days -> daily digest
+  checkin_first_days: 14         # first check-in after a deal is won
+  checkin_interval_days: 90      # then a check-in or NPS question every N days
+  nurture_days: 90               # "not now" prospects get a nurture draft after N days
+  renewal_notice_days: 60        # renewal draft N days before sales_renewal_date
+  uncontacted_days: 30           # leads never contacted after N days -> retention review
+  retention_days: 180            # no activity for N days -> retention review (delete or keep with a reason)
+
+# Shown to the AI when it writes the welcome email after a deal is won.
+onboarding_steps:
+  - "Kick-off call within 5 working days"
+  - "Access and data we need from you"
+  - "First result we deliver and when"
+
 schedule:
   timezone_note: "Make runs in your organization timezone"
+  brief_time: "08:30"
   sourcing_time: "08:00"
   followups_time: "09:00"
+  lifecycle_time: "07:30"
   send_window_start: "09:00"
   send_window_end: "18:00"
   send_days: [1, 2, 3, 4, 5]     # 0 = Sunday
