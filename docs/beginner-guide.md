@@ -121,3 +121,6 @@ You can also just write to the bot:
 **I want a different writing style.** Edit the files in `prompts/` in any text editor, run the wizard again and re-import the changed scenario.
 
 **Stuck?** Open an issue on the project's GitHub page (Issues > New issue). Describe the step where you stopped, but never paste keys, tokens or personal data.
+
+**I get clients on Contra, Upwork or my website. Can the system see them?**
+Yes. The wizard asks which platforms you use: scenario 19 reads their notification emails, creates a deal and sends you a reply draft to paste into the platform. Website forms, Zapier, n8n, Stripe and other tools connect through scenario 18. Recipes: [integrations.md](integrations.md).

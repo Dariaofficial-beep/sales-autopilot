@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import getpass
 import os
+import secrets
 import re
 import subprocess
 import sys
@@ -26,8 +27,8 @@ T = {
     "no_yaml": ("Без PyYAML продовжити не можна. Виконайте: pip install pyyaml", "Cannot continue without PyYAML. Run: pip install pyyaml"),
     "existing": ("Знайдено ваші попередні відповіді, вони будуть значеннями за замовчуванням.", "Found your previous answers; they are used as defaults."),
     "s_package": ("\n== 1/6. Що запускаємо ==", "\n== 1/6. What to run =="),
-    "package": ("1 = Старт: пошук клієнтів, перший лист, відповіді, GDPR, помічник з кнопками погодження, захист від відмов, тижневий звіт (12 сценаріїв, радимо почати з нього)\n2 = Повний цикл: ще зустрічі, AI-коуч угод, КП, онбординг, NPS і рекомендації, продовження, команда рішення (21 сценарій)\nВаш вибір",
-                "1 = Starter: find leads, first email, replies, GDPR, assistant with approve buttons, bounce protection, weekly report (12 scenarios, recommended to start)\n2 = Full cycle: plus meetings, AI deal coach, proposals, onboarding, NPS and referrals, renewals, buying committee (21 scenarios)\nYour choice"),
+    "package": ("1 = Старт: пошук клієнтів, перший лист, відповіді, GDPR, помічник з кнопками погодження, захист від відмов, тижневий звіт, підключення інших систем і платформ (до 15 сценаріїв, радимо почати з нього)\n2 = Повний цикл: ще зустрічі, AI-коуч угод, КП, онбординг, NPS і рекомендації, продовження, команда рішення (до 24 сценаріїв)\nВаш вибір",
+                "1 = Starter: find leads, first email, replies, GDPR, assistant with approve buttons, bounce protection, weekly report, connections to other systems and platforms (up to 15 scenarios, recommended to start)\n2 = Full cycle: plus meetings, AI deal coach, proposals, onboarding, NPS and referrals, renewals, buying committee (up to 24 scenarios)\nYour choice"),
     "s_you": ("\n== 2/6. Про вас ==", "\n== 2/6. About you =="),
     "name": ("Ваше ім'я (яким підписувати листи)", "Your name (signature on emails)"),
     "company": ("Назва вашої компанії або бренду", "Your company or brand name"),
@@ -58,6 +59,14 @@ T = {
     "offer_price": ("  Ціна або «від ...», або Enter", "  Price or 'from ...', or Enter"),
     "need_offer": ("Потрібна хоча б одна послуга.", "At least one offer is needed."),
     "limit": ("Скільки холодних листів на день надсилати спочатку (радимо 10)", "Cold emails per day to start with (10 recommended)"),
+    "s_integr": ("\n== Додатково: підключення інших систем (docs/integrations.uk.md) ==",
+                 "\n== Extra: connect other systems (docs/integrations.md) =="),
+    "platforms": ("Платформи без API, листи-сповіщення яких читатиме AI (Contra, Upwork...). Домени через кому, або «-» щоб вимкнути",
+                  "Platforms without an API whose notification emails the AI reads (Contra, Upwork...). Domains, comma separated, or '-' to turn off"),
+    "slack": ("Посилання Incoming Webhook зі Slack або Teams для сповіщень команди, або Enter щоб пропустити",
+              "Slack or Teams incoming webhook URL for team alerts, or Enter to skip"),
+    "key_made": ("Секретний ключ для інтеграційного хабу (сценарій 18) створено і збережено в config/settings.yaml.",
+                 "A secret key for the integration hub (scenario 18) was generated and saved in config/settings.yaml."),
     "saved": ("\nЗбережено: config/settings.yaml, config/icp.yaml, config/offers.yaml", "\nSaved: config/settings.yaml, config/icp.yaml, config/offers.yaml"),
     "building": ("Збираю сценарії Make...", "Building your Make scenarios..."),
     "built": ("Готово: файли для імпорту лежать у make/blueprints-local/", "Done: files to import are in make/blueprints-local/"),
@@ -208,6 +217,22 @@ def main() -> None:
     lim["emails_per_day"] = int(ask("limit", str(lim.get("emails_per_day", 10) if had else 10),
                                     check=lambda v: v.isdigit() and 1 <= int(v) <= 50))
 
+    print(t("s_integr"))
+    integ = settings.setdefault("integrations", {})
+    if len(str(integ.get("inbound_key", ""))) < 20 or str(integ.get("inbound_key", "")).startswith("change-me"):
+        integ["inbound_key"] = secrets.token_urlsafe(24)
+        print(t("key_made"))
+    plat = ask("platforms", ", ".join(integ.get("email_bridge_senders") or []) or "-", required=False)
+    integ["email_bridge_senders"] = [] if plat.strip() == "-" else csv(plat)
+    old = [o for o in integ.get("outbound") or [] if "REPLACE" not in str(o.get("url", "")).upper()]
+    slack_old = next((o["url"] for o in old if o.get("format") == "slack"), "")
+    slack = ask("slack", slack_old, required=False, check=lambda v: v.startswith("https://"))
+    old = [o for o in old if o.get("format") != "slack"]
+    if slack:
+        old.insert(0, {"name": "Team chat", "url": slack, "format": "slack",
+                       "events": ["meeting_booked", "customer", "gdpr_request"]})
+    integ["outbound"] = old
+
     for name, data in (("settings", settings), ("icp", icp), ("offers", offers_cfg)):
         (CONFIG / f"{name}.yaml").write_text(
             "# Written by start.py. You can edit it by hand or run start.py again.\n"
@@ -271,6 +296,7 @@ def write_next_steps(settings: dict, files: list[str]) -> None:
             "- [ ] 05 (відповіді), 12 і 12b (GDPR), 13 (Telegram-помічник і кнопки погодження), 14 (ранковий бриф), 16 (відмови доставки), 17 (тижневий звіт).",
             "- [ ] За бажанням: скопіюйте config/knowledge.example.yaml у config/knowledge.yaml, впишіть FAQ, відповіді на заперечення і кейси, запустіть майстер ще раз. Відповіді AI стануть значно точнішими.",
             "- [ ] Після прогріву пошти: 03 (відправка) і 04 (фоллоу-апи).",
+            "- [ ] Інші системи: 18 (вхідний хаб: сайт, Zapier, n8n, Stripe...), 19 (Contra, Upwork та інші платформи через листи), 20 (сповіщення в Slack, Teams, Sheets). Рецепти: docs/integrations.uk.md. Ваш секретний ключ хабу лежить у config/settings.yaml (integrations.inbound_key), нікому його не показуйте.",
         ]
         if full:
             lines += ["- [ ] Повний цикл: 06 (Calendly, docs/setup.uk.md), 07, 08, 09, 10, 10b, 11, 11b, 15."]
@@ -321,6 +347,7 @@ def write_next_steps(settings: dict, files: list[str]) -> None:
             "- [ ] 05 (replies), 12 and 12b (GDPR), 13 (assistant and approve buttons), 14 (morning brief), 16 (bounces), 17 (weekly report).",
             "- [ ] Optional: copy config/knowledge.example.yaml to config/knowledge.yaml, add your FAQ, objection answers and cases, run the wizard again. AI answers get much more precise.",
             "- [ ] After the mailbox warm-up: 03 (sending) and 04 (follow-ups).",
+            "- [ ] Other systems: 18 (inbound hub: website, Zapier, n8n, Stripe...), 19 (Contra, Upwork and other platforms via their emails), 20 (alerts to Slack, Teams, Sheets). Recipes: docs/integrations.md. Your hub secret key is in config/settings.yaml (integrations.inbound_key); keep it private.",
         ]
         if full:
             lines += ["- [ ] Full cycle: 06 (Calendly, see docs/setup.md), 07, 08, 09, 10, 10b, 11, 11b, 15."]

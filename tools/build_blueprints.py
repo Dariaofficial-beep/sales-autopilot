@@ -97,8 +97,16 @@ def unedited_defaults(cfg: dict) -> list[str]:
         ("legal.privacy_notice_url", cfg.get("legal", {}).get("privacy_notice_url"), "https://example.com/privacy"),
         ("hubspot.portal_id", str(cfg.get("hubspot", {}).get("portal_id")), "00000000"),
         ("telegram.chat_id", str(cfg.get("telegram", {}).get("chat_id")), "000000000"),
+        ("integrations.inbound_key", str((cfg.get("integrations") or {}).get("inbound_key", "x" * 24)),
+         "change-me-to-a-long-random-string"),
     ]
-    return [name for name, value, default in checks if not value or value == default]
+    bad = [name for name, value, default in checks if not value or value == default]
+    integ = cfg.get("integrations") or {}
+    if len(str(integ.get("inbound_key", "x" * 24))) < 20:
+        bad.append("integrations.inbound_key (at least 20 characters)")
+    bad += [f"integrations.outbound[{i}].url" for i, t in enumerate(integ.get("outbound") or [])
+            if "REPLACE" in str(t.get("url", "REPLACE")).upper()]
+    return bad
 
 
 def render_knowledge(kb: dict) -> str:
@@ -1245,6 +1253,220 @@ def s17_weekly_report(cfg: dict) -> dict:
     ])
 
 
+# ================================================================ 7. CONNECT ANY OTHER SYSTEM
+
+INTEGRATION_EVENTS = ["lead", "note", "call_notes", "deal", "deal_stage", "status"]
+HUB_STATUSES = ["do_not_contact", "customer", "meeting_booked", "gdpr_request", "not_interested", "nurture"]
+
+
+def integrations(cfg: dict) -> dict:
+    return cfg.get("integrations") or {}
+
+
+def s18_integration_hub(cfg: dict) -> dict:
+    """One secured webhook any system can call: website forms, Zapier, n8n, Stripe, your own app."""
+    key = str(integrations(cfg).get("inbound_key", ""))
+    basis = cfg.get("legal", {}).get("lawful_basis", "legitimate_interest")
+    ev = lambda name: ("{{1.event}}", "text:equal", name)  # noqa: E731
+    email = "{{lower(trim(1.contact.email))}}"
+    create = """{
+  "properties": {
+    "firstname": {{10.json}},
+    "lastname": {{11.json}},
+    "email": "%s",
+    "phone": "{{1.contact.phone}}",
+    "company": {{12.json}},
+    "jobtitle": {{13.json}},
+    "website": "{{1.contact.website}}",
+    "sdr_linkedin_url": "{{1.contact.linkedin_url}}",
+    "sdr_sms_consent": "{{ifempty(1.contact.sms_consent; false)}}",
+    "sdr_lead_source": "integration",
+    "sales_source_detail": {{7.json}},
+    "sdr_lawful_basis": "{{ifempty(1.contact.lawful_basis; %s)}}",
+    "sdr_status": "new"
+  }
+}""" % (email, basis)
+    note = lambda mid, cid: hubspot_call(mid, "POST", "/crm/v3/objects/notes", json.dumps({  # noqa: E731
+        "properties": {"hs_timestamp": "{{formatDate(now; x)}}", "hs_note_body": "@@NOTE@@"},
+        "associations": [assoc(cid, 202)]}, indent=2).replace('"@@NOTE@@"', "{{6.json}}"))
+    deal = json.dumps({
+        "properties": {"dealname": "@@NAME@@", "amount": "{{1.deal.amount}}",
+                       "pipeline": cfg["hubspot"]["deal_pipeline_id"],
+                       "dealstage": "{{ifempty(1.deal.stage; %s)}}" % cfg["hubspot"]["deal_stage_new"]},
+        "associations": [assoc("{{40.id}}", 3)]}, ensure_ascii=False, indent=2).replace('"@@NAME@@"', "{{41.json}}")
+    status_re = "^(" + "|".join(HUB_STATUSES) + ")$"
+    ok = [
+        hubspot_search(5, [{"propertyName": "email", "operator": "EQ", "value": email}], 1,
+                       props=["email", "sdr_status", "company"]),
+        to_json(6, "{{1.source}}: {{1.text}}"),
+        to_json(7, "{{ifempty(1.source; integration)}}"),
+        router(8,
+               # new lead -> HubSpot (the usual enrich -> draft -> approval flow picks it up)
+               [suppression_check(9, "1.contact.email", filter=flt(
+                   "New lead, not in HubSpot", ev("lead"), ("{{5.body.total}}", "number:equal", "0"),
+                   ("{{1.contact.email}}", "text:contains", "@"))),
+                to_json(10, "{{1.contact.first_name}}", filter=flt("Not on suppression list", NOT_SUPPRESSED(9))),
+                to_json(11, "{{1.contact.last_name}}"),
+                to_json(12, "{{1.contact.company}}"),
+                to_json(13, "{{1.contact.title}}"),
+                hubspot_call(14, "POST", "/crm/v3/objects/contacts", create, onerror=[ignore(15)]),
+                telegram(16, cfg, M(cfg, "🔌 New lead from {{1.source}}: ", "🔌 Новий лід з {{1.source}}: ")
+                         + "{{1.contact.first_name}} {{1.contact.last_name}}, {{1.contact.title}}, {{1.contact.company}}\n"
+                         + "{{1.text}}\n" + record_link(cfg, "{{14.body.id}}"))],
+               # known contact: lead again or a note -> timeline note
+               [iterator(20, "{{5.body.results}}", filter=flt(
+                   "Note for a known contact", ("{{1.event}}", "text:pattern", "^(lead|note)$"))),
+                note(21, "{{20.id}}")],
+               # call notes from a dialer or meeting tool -> scenario 07 writes the recap
+               [iterator(30, "{{5.body.results}}", filter=flt("Call notes", ev("call_notes"))),
+                to_json(31, "{{1.text}}"),
+                patch_contact(32, "{{30.id}}", '{"sdr_call_notes": {{31.json}}, "sdr_status": "call_done"}')],
+               # new deal (e.g. a signed order form, a paid checkout)
+               [iterator(40, "{{5.body.results}}", filter=flt("New deal", ev("deal"))),
+                to_json(41, "{{ifempty(1.deal.name; ifempty(40.properties.company; 40.properties.email))}}"),
+                hubspot_call(42, "POST", "/crm/v3/objects/deals", deal),
+                telegram(43, cfg, M(cfg, "💼 New deal from {{1.source}}: ", "💼 Нова угода з {{1.source}}: ")
+                         + "{{1.deal.name}} {{1.deal.amount}}\n" + record_link(cfg, "{{42.body.id}}", "0-3"))],
+               # move a deal (e.g. invoice paid -> won)
+               [hubspot_call(50, "PATCH", "/crm/v3/objects/deals/{{1.deal.id}}",
+                             '{"properties": {"dealstage": "{{1.deal.stage}}"}}',
+                             filter=flt("Deal stage change", ev("deal_stage"), ("{{1.deal.id}}", "exist", None),
+                                        ("{{1.deal.stage}}", "exist", None)))],
+               # status from another system (unsubscribe page, customer portal, booking tool)
+               [iterator(60, "{{5.body.results}}", filter=flt(
+                   "Allowed status", ev("status"), ("{{1.status}}", "text:pattern", status_re))),
+                patch_contact(61, "{{60.id}}", '{"sdr_status": "{{1.status}}"}')],
+               # opt-outs from anywhere go to the suppression list too
+               [suppression_add(70, "1.contact.email", "opt_out") | {"filter": flt(
+                   "Opt-out", ev("status"), ("{{1.status}}", "text:pattern", "^(do_not_contact|gdpr_request)$"),
+                   ("{{1.contact.email}}", "text:contains", "@"))}],
+               ),
+    ]
+    respond = lambda mid, status, body: {  # noqa: E731
+        "id": mid, "module": "gateway:WebhookRespond", "version": 1, "parameters": {},
+        "mapper": {"status": status, "body": body,
+                   "headers": [{"key": "Content-Type", "value": "application/json"}]},
+        "metadata": pos(mid)}
+    return blueprint("Sales 18 - Integration hub: any system in (webhook)", [
+        {"id": 1, "module": "gateway:CustomWebHook", "version": 1, "parameters": {"maxResults": 1},
+         "mapper": {}, "metadata": pos(0)},
+        router(2,
+               [respond(3, 401, '{"ok": false, "error": "wrong key"}')
+                | {"filter": flt("Wrong or missing key", ("{{1.key}}", "text:notequal", key))}],
+               [respond(4, 200, '{"ok": true, "event": "{{1.event}}"}')
+                | {"filter": flt("Key is valid", ("{{1.key}}", "text:equal", key),
+                                 ("{{1.event}}", "text:pattern", "^(" + "|".join(INTEGRATION_EVENTS) + ")$"))}]
+               + ok),
+    ])
+
+
+def s19_email_bridge(cfg: dict, offers: dict) -> dict:
+    """Platforms with no API (Contra, Upwork, Fiverr, Malt...): read their notification emails. Never replies."""
+    senders = integrations(cfg).get("email_bridge_senders") or []
+    prompt = fill_prompt("16-platform-inbox.md", base_vars(cfg, offers), {
+        "FROM": "{{1.from.name}} <{{1.from.address}}>", "SUBJECT": "{{1.subject}}",
+        "BODY": "{{substring(ifempty(1.text; stripHTML(1.html)); 0; 5000)}}"})
+    deal = json.dumps({"properties": {
+        "dealname": "@@NAME@@", "pipeline": cfg["hubspot"]["deal_pipeline_id"],
+        "dealstage": cfg["hubspot"]["deal_stage_new"], "description": "@@DESC@@"}}, ensure_ascii=False, indent=2)
+    deal = deal.replace('"@@NAME@@"', "{{5.json}}").replace('"@@DESC@@"', "{{6.json}}")
+    contact = """{
+  "properties": {
+    "email": "{{lower(trim(4.client_email))}}",
+    "firstname": {{7.json}},
+    "company": {{8.json}},
+    "sdr_lead_source": "platform",
+    "sales_source_detail": "{{4.platform}}",
+    "sdr_lawful_basis": "contract",
+    "sdr_last_reply_summary": {{6.json}},
+    "sdr_status": "in_conversation"
+  }
+}"""
+    card = ("{{4.summary}}\n" + M(cfg, "Budget", "Бюджет") + ": {{4.budget}} · "
+            + M(cfg, "Deadline", "Дедлайн") + ": {{4.deadline}}\n"
+            + M(cfg, "Next step", "Наступний крок") + ": {{4.next_step}}\n\n"
+            + M(cfg, "Reply draft (paste it in {{4.platform}}):", "Чернетка відповіді (вставте в {{4.platform}}):")
+            + "\n{{4.reply_draft}}\n\n{{4.link}}")
+    return blueprint("Sales 19 - Email bridge for platforms without API (Contra, Upwork...)", [
+        {"id": 1, "module": "google-email:TriggerNewEmail", "version": 2,
+         "parameters": {"folder": "INBOX", "searchType": "gmail",
+                        "xGmRaw": "from:(" + " OR ".join(senders) + ") newer_than:2d -from:me",
+                        "markSeen": False, "maxResults": 20},
+         "mapper": {}, "metadata": pos(1)},
+        claude(2, prompt, cfg),
+        set_var(3, "platform", claude_text(2)),
+        parse_json(4, "{{3.platform}}"),
+        to_json(5, "{{4.platform}}: {{ifempty(4.project_title; ifempty(4.client_company; 4.client_name))}}"),
+        to_json(6, "{{4.summary}} {{4.budget}} {{4.deadline}} {{4.link}}"),
+        to_json(7, "{{4.client_name}}"),
+        to_json(8, "{{4.client_company}}"),
+        router(9,
+               [hubspot_call(10, "POST", "/crm/v3/objects/deals", deal,
+                             filter=flt("New inquiry", ("{{4.type}}", "text:equal", "new_inquiry"))),
+                telegram(11, cfg, M(cfg, "🧲 New inquiry on {{4.platform}}: ", "🧲 Новий запит на {{4.platform}}: ")
+                         + "{{4.project_title}}\n{{4.client_name}} {{4.client_company}}\n" + card + "\n"
+                         + record_link(cfg, "{{10.body.id}}", "0-3"))],
+               [hubspot_call(12, "POST", "/crm/v3/objects/contacts", contact, onerror=[ignore(13)],
+                             filter=flt("New inquiry with an email", ("{{4.type}}", "text:equal", "new_inquiry"),
+                                        ("{{4.client_email}}", "text:contains", "@")))],
+               [telegram(14, cfg, M(cfg, "💬 New message on {{4.platform}} from ", "💬 Нове повідомлення на {{4.platform}} від ")
+                         + "{{4.client_name}}\n" + card,
+                         filter=flt("Message in a conversation", ("{{4.type}}", "text:equal", "message")))],
+               ),
+    ])
+
+
+def outbound_events(cfg: dict) -> list[str]:
+    seen: list[str] = []
+    for target in integrations(cfg).get("outbound") or []:
+        for e in target.get("events") or []:
+            if e not in seen:
+                seen.append(e)
+    return seen
+
+
+def s20_outbound(cfg: dict) -> dict:
+    """Tell Slack, Teams, Sheets, n8n, Zapier or your backend when a contact reaches a status. Once per status."""
+    targets = integrations(cfg).get("outbound") or []
+    events = outbound_events(cfg)
+    line = ("{{2.properties.sdr_status}}: {{2.properties.firstname}} {{2.properties.lastname}}, "
+            "{{2.properties.company}} " + record_link(cfg, "{{2.id}}"))
+    routes = []
+    for i, t in enumerate(targets):
+        mid = 10 + i
+        fmt = t.get("format", "json")
+        if fmt not in ("json", "slack"):
+            sys.exit(f"integrations.outbound[{i}].format must be json or slack")
+        if fmt == "slack":
+            body = '{"text": {{5.json}}}'
+        else:
+            body = ('{"event": "status_changed", "status": "{{2.properties.sdr_status}}", "contact_id": "{{2.id}}", '
+                    '"hubspot_url": "' + record_link(cfg, "{{2.id}}") + '", "contact": {{4.json}}}')
+        routes.append([{
+            "id": mid, "module": "http:MakeRequest", "version": 4, "parameters": {"authenticationType": "noAuth"},
+            "mapper": {"url": t["url"], "method": "post", "headers": [], "queryParameters": [],
+                       "contentType": "json", "inputMethod": "jsonString", "jsonStringBodyContent": body,
+                       "parseResponse": False},
+            "metadata": pos(mid),
+            "filter": flt(str(t.get("name", f"Target {i + 1}")),
+                          ("{{2.properties.sdr_status}}", "text:pattern", "^(" + "|".join(t.get("events") or []) + ")$")),
+            "onerror": [ignore(30 + i)]}])
+    # last route: remember what was sent, so each status goes out once
+    routes.append([patch_contact(50, "{{2.id}}", '{"sales_pushed_status": "{{2.properties.sdr_status}}"}')])
+    props = ["firstname", "lastname", "email", "phone", "company", "jobtitle", "website", "sdr_status",
+             "sdr_lead_source", "sales_source_detail", "sdr_ai_score", "sdr_ai_offer", "sales_pushed_status"]
+    return blueprint("Sales 20 - Send events to other systems (Slack, Sheets, any webhook)", [
+        hubspot_search(1, [{"propertyName": "lastmodifieddate", "operator": "GTE",
+                            "value": "{{formatDate(addHours(now; -2); x)}}"},
+                           {"propertyName": "sdr_status", "operator": "IN", "values": events}], 100, props=props),
+        iterator(2, "{{1.body.results}}"),
+        to_json(4, "{{2.properties}}", filter=flt(
+            "Not sent yet", ("{{2.properties.sdr_status}}", "text:notequal", "{{2.properties.sales_pushed_status}}"))),
+        to_json(5, line),
+        router(6, *routes),
+    ])
+
+
 # ---------------------------------------------------------------- build
 
 SCHEDULES = {
@@ -1269,12 +1491,16 @@ SCHEDULES = {
     "15-buying-committee.json": {"type": "daily", "time": "sourcing_time"},
     "16-bounces.json": {"type": "indefinitely", "interval": 900},
     "17-weekly-report.json": {"type": "weekly", "days": [1], "time": "brief_time"},
+    "18-integration-hub.json": {"type": "immediately"},
+    "19-email-bridge-platforms.json": {"type": "indefinitely", "interval": 900},
+    "20-outbound-events.json": {"type": "indefinitely", "interval": 900},
 }
 
 
-# "starter": find leads, first contact, replies, GDPR, assistant, deliverability, weekly report. "full": everything.
+# "starter": find leads, first contact, replies, GDPR, assistant, deliverability, weekly report, integrations.
+# "full": everything. Scenario 19 and 20 are only built when integrations are configured.
 PACKAGES = {
-    "starter": ["00", "01", "02", "03", "04", "05", "12-", "12b", "13", "14", "16", "17"],
+    "starter": ["00", "01", "02", "03", "04", "05", "12-", "12b", "13", "14", "16", "17", "18", "19", "20"],
     "full": None,
 }
 
@@ -1287,7 +1513,7 @@ def in_package(fname: str, package: str) -> bool:
 
 
 def build_all(cfg: dict, icp: dict, offers: dict) -> dict[str, dict]:
-    return {
+    out = {
         "00-manual-lead-intake.json": s0_manual_intake(cfg),
         "01-find-leads-apollo.json": s1_sourcing(cfg, icp),
         "02-enrich-dossier-drafts.json": s2_enrich(cfg, icp, offers),
@@ -1309,7 +1535,13 @@ def build_all(cfg: dict, icp: dict, offers: dict) -> dict[str, dict]:
         "15-buying-committee.json": s15_buying_committee(cfg, icp),
         "16-bounces.json": s16_bounces(cfg),
         "17-weekly-report.json": s17_weekly_report(cfg),
+        "18-integration-hub.json": s18_integration_hub(cfg),
     }
+    if integrations(cfg).get("email_bridge_senders"):
+        out["19-email-bridge-platforms.json"] = s19_email_bridge(cfg, offers)
+    if outbound_events(cfg):
+        out["20-outbound-events.json"] = s20_outbound(cfg)
+    return out
 
 
 def main() -> None:

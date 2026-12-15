@@ -96,5 +96,16 @@
       1
     ],
     "time": "08:30"
+  },
+  "18-integration-hub.json": {
+    "type": "immediately"
+  },
+  "19-email-bridge-platforms.json": {
+    "type": "indefinitely",
+    "interval": 900
+  },
+  "20-outbound-events.json": {
+    "type": "indefinitely",
+    "interval": 900
   }
 }

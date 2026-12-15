@@ -19,7 +19,7 @@ KNOWN_MODULES = {
 }
 
 
-EXPECTED_SCENARIOS = 21
+EXPECTED_SCENARIOS = 24
 SECRET_PATTERNS = [r"pat-[a-z0-9]{2}-[0-9a-f-]{20,}", r"sk-ant-[A-Za-z0-9_-]{10,}", r"AC[0-9a-f]{32}",
                    r"\b\d{8,10}:[A-Za-z0-9_-]{35}\b", r"__IMTCONN__\"?:\s*\d"]
 
@@ -108,7 +108,7 @@ def test_hubspot_properties_cover_prompt_fields():
 WIZARD_ANSWERS = "\n".join([
     "{lang}", "1", "Alex", "TestCo", "English", "", "TestCo Ltd", "1 Test Street, Dublin",
     "https://testco.example/privacy", "12345678", "987654321", "", "", "Ireland", "", "",
-    "Lead bot", "agencies", "slow replies", "replies in 1 minute", "", "", "", "", "no",
+    "Lead bot", "agencies", "slow replies", "replies in 1 minute", "", "", "", "", "contra.com, upwork.com", "", "no",
 ]) + "\n"
 
 
@@ -125,7 +125,9 @@ def test_wizard_builds_starter_package_in_both_languages():
                                capture_output=True, text=True, cwd=tmp)
             assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
             built = [f for f in (Path(tmp) / "make" / "blueprints-local").glob("*.json") if f.name != "schedules.json"]
-            assert len(built) == 12
+            assert len(built) == 14  # starter + hub + email bridge (no outbound target given)
+            settings_text = (Path(tmp) / "config" / "settings.yaml").read_text()
+            assert "change-me" not in settings_text and "contra.com" in settings_text
             assert word in (Path(tmp) / "make" / "blueprints-local" / "02-enrich-dossier-drafts.json").read_text()
             assert (Path(tmp) / "MY-NEXT-STEPS.md").exists()
 

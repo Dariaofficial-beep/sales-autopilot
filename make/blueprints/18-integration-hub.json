@@ -1,0 +1,735 @@
+{
+  "name": "Sales 18 - Integration hub: any system in (webhook)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "gateway:CustomWebHook",
+      "version": 1,
+      "parameters": {
+        "maxResults": 1
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 3,
+              "module": "gateway:WebhookRespond",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "status": 401,
+                "body": "{\"ok\": false, \"error\": \"wrong key\"}",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "metadata": {
+                "designer": {
+                  "x": 900,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "Wrong or missing key",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{1.key}}",
+                      "o": "text:notequal",
+                      "b": "change-me-to-a-long-random-string"
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 4,
+              "module": "gateway:WebhookRespond",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "status": 200,
+                "body": "{\"ok\": true, \"event\": \"{{1.event}}\"}",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1200,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "Key is valid",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{1.key}}",
+                      "o": "text:equal",
+                      "b": "change-me-to-a-long-random-string"
+                    },
+                    {
+                      "a": "{{1.event}}",
+                      "o": "text:pattern",
+                      "b": "^(lead|note|call_notes|deal|deal_stage|status)$"
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "id": 5,
+              "module": "hubspotcrm:MakeAPICall",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "url": "/crm/v3/objects/contacts/search",
+                "method": "POST",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"email\",\n          \"operator\": \"EQ\",\n          \"value\": \"{{lower(trim(1.contact.email))}}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"email\",\n    \"sdr_status\",\n    \"company\"\n  ],\n  \"limit\": 1\n}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1500,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 6,
+              "module": "json:TransformToJSON",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "object": "{{1.source}}: {{1.text}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1800,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 7,
+              "module": "json:TransformToJSON",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "object": "{{ifempty(1.source; integration)}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 2100,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 8,
+              "module": "builtin:BasicRouter",
+              "version": 1,
+              "mapper": null,
+              "metadata": {
+                "designer": {
+                  "x": 2400,
+                  "y": 0
+                }
+              },
+              "routes": [
+                {
+                  "flow": [
+                    {
+                      "id": 9,
+                      "module": "datastore:ExistRecord",
+                      "version": 1,
+                      "parameters": {},
+                      "mapper": {
+                        "key": "{{sha256(lower(trim(ifempty(1.contact.email; none))))}}"
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 2700,
+                          "y": 0
+                        }
+                      },
+                      "filter": {
+                        "name": "New lead, not in HubSpot",
+                        "conditions": [
+                          [
+                            {
+                              "a": "{{1.event}}",
+                              "o": "text:equal",
+                              "b": "lead"
+                            },
+                            {
+                              "a": "{{5.body.total}}",
+                              "o": "number:equal",
+                              "b": "0"
+                            },
+                            {
+                              "a": "{{1.contact.email}}",
+                              "o": "text:contains",
+                              "b": "@"
+                            }
+                          ]
+                        ]
+                      }
+                    },
+                    {
+                      "id": 10,
+                      "module": "json:TransformToJSON",
+                      "version": 1,
+                      "parameters": {},
+                      "mapper": {
+                        "object": "{{1.contact.first_name}}"
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 3000,
+                          "y": 0
+                        }
+                      },
+                      "filter": {
+                        "name": "Not on suppression list",
+                        "conditions": [
+                          [
+                            {
+                              "a": "{{9.exist}}",
+                              "o": "boolean:equal",
+                              "b": "false"
+                            }
+                          ]
+                        ]
+                      }
+                    },
+                    {
+                      "id": 11,
+                      "module": "json:TransformToJSON",
+                      "version": 1,
+                      "parameters": {},
+                      "mapper": {
+                        "object": "{{1.contact.last_name}}"
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 3300,
+                          "y": 0
+                        }
+                      }
+                    },
+                    {
+                      "id": 12,
+                      "module": "json:TransformToJSON",
+                      "version": 1,
+                      "parameters": {},
+                      "mapper": {
+                        "object": "{{1.contact.company}}"
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 3600,
+                          "y": 0
+                        }
+                      }
+                    },
+                    {
+                      "id": 13,
+                      "module": "json:TransformToJSON",
+                      "version": 1,
+                      "parameters": {},
+                      "mapper": {
+                        "object": "{{1.contact.title}}"
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 3900,
+                          "y": 0
+                        }
+                      }
+                    },
+                    {
+                      "id": 14,
+                      "module": "hubspotcrm:MakeAPICall",
+                      "version": 2,
+                      "parameters": {},
+                      "mapper": {
+                        "url": "/crm/v3/objects/contacts",
+                        "method": "POST",
+                        "headers": [
+                          {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                          }
+                        ],
+                        "qs": [],
+                        "body": "{\n  \"properties\": {\n    \"firstname\": {{10.json}},\n    \"lastname\": {{11.json}},\n    \"email\": \"{{lower(trim(1.contact.email))}}\",\n    \"phone\": \"{{1.contact.phone}}\",\n    \"company\": {{12.json}},\n    \"jobtitle\": {{13.json}},\n    \"website\": \"{{1.contact.website}}\",\n    \"sdr_linkedin_url\": \"{{1.contact.linkedin_url}}\",\n    \"sdr_sms_consent\": \"{{ifempty(1.contact.sms_consent; false)}}\",\n    \"sdr_lead_source\": \"integration\",\n    \"sales_source_detail\": {{7.json}},\n    \"sdr_lawful_basis\": \"{{ifempty(1.contact.lawful_basis; legitimate_interest)}}\",\n    \"sdr_status\": \"new\"\n  }\n}"
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 4200,
+                          "y": 0
+                        }
+                      },
+                      "onerror": [
+                        {
+                          "id": 15,
+                          "module": "builtin:Ignore",
+                          "version": 1,
+                          "parameters": {},
+                          "mapper": {},
+                          "metadata": {
+                            "designer": {
+                              "x": 4500,
+                              "y": 150
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": 16,
+                      "module": "telegram:SendReplyMessage",
+                      "version": 1,
+                      "parameters": {},
+                      "mapper": {
+                        "chatId": "000000000",
+                        "text": "🔌 New lead from {{1.source}}: {{1.contact.first_name}} {{1.contact.last_name}}, {{1.contact.title}}, {{1.contact.company}}\n{{1.text}}\nhttps://app.hubspot.com/contacts/00000000/record/0-1/{{14.body.id}}",
+                        "disableWebPagePreview": true
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 4800,
+                          "y": 0
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "flow": [
+                    {
+                      "id": 20,
+                      "module": "builtin:BasicFeeder",
+                      "version": 1,
+                      "parameters": {},
+                      "mapper": {
+                        "array": "{{5.body.results}}"
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 6000,
+                          "y": 0
+                        }
+                      },
+                      "filter": {
+                        "name": "Note for a known contact",
+                        "conditions": [
+                          [
+                            {
+                              "a": "{{1.event}}",
+                              "o": "text:pattern",
+                              "b": "^(lead|note)$"
+                            }
+                          ]
+                        ]
+                      }
+                    },
+                    {
+                      "id": 21,
+                      "module": "hubspotcrm:MakeAPICall",
+                      "version": 2,
+                      "parameters": {},
+                      "mapper": {
+                        "url": "/crm/v3/objects/notes",
+                        "method": "POST",
+                        "headers": [
+                          {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                          }
+                        ],
+                        "qs": [],
+                        "body": "{\n  \"properties\": {\n    \"hs_timestamp\": \"{{formatDate(now; x)}}\",\n    \"hs_note_body\": {{6.json}}\n  },\n  \"associations\": [\n    {\n      \"to\": {\n        \"id\": \"{{20.id}}\"\n      },\n      \"types\": [\n        {\n          \"associationCategory\": \"HUBSPOT_DEFINED\",\n          \"associationTypeId\": 202\n        }\n      ]\n    }\n  ]\n}"
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 6300,
+                          "y": 0
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "flow": [
+                    {
+                      "id": 30,
+                      "module": "builtin:BasicFeeder",
+                      "version": 1,
+                      "parameters": {},
+                      "mapper": {
+                        "array": "{{5.body.results}}"
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 9000,
+                          "y": 0
+                        }
+                      },
+                      "filter": {
+                        "name": "Call notes",
+                        "conditions": [
+                          [
+                            {
+                              "a": "{{1.event}}",
+                              "o": "text:equal",
+                              "b": "call_notes"
+                            }
+                          ]
+                        ]
+                      }
+                    },
+                    {
+                      "id": 31,
+                      "module": "json:TransformToJSON",
+                      "version": 1,
+                      "parameters": {},
+                      "mapper": {
+                        "object": "{{1.text}}"
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 9300,
+                          "y": 0
+                        }
+                      }
+                    },
+                    {
+                      "id": 32,
+                      "module": "hubspotcrm:MakeAPICall",
+                      "version": 2,
+                      "parameters": {},
+                      "mapper": {
+                        "url": "/crm/v3/objects/contacts/{{30.id}}",
+                        "method": "PATCH",
+                        "headers": [
+                          {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                          }
+                        ],
+                        "qs": [],
+                        "body": "{\"properties\": {\"sdr_call_notes\": {{31.json}}, \"sdr_status\": \"call_done\"}}"
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 9600,
+                          "y": 0
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "flow": [
+                    {
+                      "id": 40,
+                      "module": "builtin:BasicFeeder",
+                      "version": 1,
+                      "parameters": {},
+                      "mapper": {
+                        "array": "{{5.body.results}}"
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 12000,
+                          "y": 0
+                        }
+                      },
+                      "filter": {
+                        "name": "New deal",
+                        "conditions": [
+                          [
+                            {
+                              "a": "{{1.event}}",
+                              "o": "text:equal",
+                              "b": "deal"
+                            }
+                          ]
+                        ]
+                      }
+                    },
+                    {
+                      "id": 41,
+                      "module": "json:TransformToJSON",
+                      "version": 1,
+                      "parameters": {},
+                      "mapper": {
+                        "object": "{{ifempty(1.deal.name; ifempty(40.properties.company; 40.properties.email))}}"
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 12300,
+                          "y": 0
+                        }
+                      }
+                    },
+                    {
+                      "id": 42,
+                      "module": "hubspotcrm:MakeAPICall",
+                      "version": 2,
+                      "parameters": {},
+                      "mapper": {
+                        "url": "/crm/v3/objects/deals",
+                        "method": "POST",
+                        "headers": [
+                          {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                          }
+                        ],
+                        "qs": [],
+                        "body": "{\n  \"properties\": {\n    \"dealname\": {{41.json}},\n    \"amount\": \"{{1.deal.amount}}\",\n    \"pipeline\": \"default\",\n    \"dealstage\": \"{{ifempty(1.deal.stage; appointmentscheduled)}}\"\n  },\n  \"associations\": [\n    {\n      \"to\": {\n        \"id\": \"{{40.id}}\"\n      },\n      \"types\": [\n        {\n          \"associationCategory\": \"HUBSPOT_DEFINED\",\n          \"associationTypeId\": 3\n        }\n      ]\n    }\n  ]\n}"
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 12600,
+                          "y": 0
+                        }
+                      }
+                    },
+                    {
+                      "id": 43,
+                      "module": "telegram:SendReplyMessage",
+                      "version": 1,
+                      "parameters": {},
+                      "mapper": {
+                        "chatId": "000000000",
+                        "text": "💼 New deal from {{1.source}}: {{1.deal.name}} {{1.deal.amount}}\nhttps://app.hubspot.com/contacts/00000000/record/0-3/{{42.body.id}}",
+                        "disableWebPagePreview": true
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 12900,
+                          "y": 0
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "flow": [
+                    {
+                      "id": 50,
+                      "module": "hubspotcrm:MakeAPICall",
+                      "version": 2,
+                      "parameters": {},
+                      "mapper": {
+                        "url": "/crm/v3/objects/deals/{{1.deal.id}}",
+                        "method": "PATCH",
+                        "headers": [
+                          {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                          }
+                        ],
+                        "qs": [],
+                        "body": "{\"properties\": {\"dealstage\": \"{{1.deal.stage}}\"}}"
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 15000,
+                          "y": 0
+                        }
+                      },
+                      "filter": {
+                        "name": "Deal stage change",
+                        "conditions": [
+                          [
+                            {
+                              "a": "{{1.event}}",
+                              "o": "text:equal",
+                              "b": "deal_stage"
+                            },
+                            {
+                              "a": "{{1.deal.id}}",
+                              "o": "exist"
+                            },
+                            {
+                              "a": "{{1.deal.stage}}",
+                              "o": "exist"
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "flow": [
+                    {
+                      "id": 60,
+                      "module": "builtin:BasicFeeder",
+                      "version": 1,
+                      "parameters": {},
+                      "mapper": {
+                        "array": "{{5.body.results}}"
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 18000,
+                          "y": 0
+                        }
+                      },
+                      "filter": {
+                        "name": "Allowed status",
+                        "conditions": [
+                          [
+                            {
+                              "a": "{{1.event}}",
+                              "o": "text:equal",
+                              "b": "status"
+                            },
+                            {
+                              "a": "{{1.status}}",
+                              "o": "text:pattern",
+                              "b": "^(do_not_contact|customer|meeting_booked|gdpr_request|not_interested|nurture)$"
+                            }
+                          ]
+                        ]
+                      }
+                    },
+                    {
+                      "id": 61,
+                      "module": "hubspotcrm:MakeAPICall",
+                      "version": 2,
+                      "parameters": {},
+                      "mapper": {
+                        "url": "/crm/v3/objects/contacts/{{60.id}}",
+                        "method": "PATCH",
+                        "headers": [
+                          {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                          }
+                        ],
+                        "qs": [],
+                        "body": "{\"properties\": {\"sdr_status\": \"{{1.status}}\"}}"
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 18300,
+                          "y": 0
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "flow": [
+                    {
+                      "id": 70,
+                      "module": "datastore:AddRecord",
+                      "version": 1,
+                      "parameters": {},
+                      "mapper": {
+                        "key": "{{sha256(lower(trim(1.contact.email)))}}",
+                        "overwrite": true,
+                        "data": {
+                          "reason": "opt_out",
+                          "date": "{{formatDate(now; YYYY-MM-DD; UTC)}}"
+                        }
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 21000,
+                          "y": 0
+                        }
+                      },
+                      "filter": {
+                        "name": "Opt-out",
+                        "conditions": [
+                          [
+                            {
+                              "a": "{{1.event}}",
+                              "o": "text:equal",
+                              "b": "status"
+                            },
+                            {
+                              "a": "{{1.status}}",
+                              "o": "text:pattern",
+                              "b": "^(do_not_contact|gdpr_request)$"
+                            },
+                            {
+                              "a": "{{1.contact.email}}",
+                              "o": "text:contains",
+                              "b": "@"
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": true,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

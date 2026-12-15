@@ -118,6 +118,14 @@
         {
           "label": "Inbound (form, consent)",
           "value": "inbound"
+        },
+        {
+          "label": "Integration (webhook)",
+          "value": "integration"
+        },
+        {
+          "label": "Platform (Contra, Upwork...)",
+          "value": "platform"
         }
       ]
     },
@@ -386,6 +394,18 @@
           "value": "no"
         }
       ]
+    },
+    {
+      "name": "sales_source_detail",
+      "label": "Source detail (platform, form, system)",
+      "type": "string",
+      "fieldType": "text"
+    },
+    {
+      "name": "sales_pushed_status",
+      "label": "Last status sent to other systems",
+      "type": "string",
+      "fieldType": "text"
     }
   ],
   "deal_group": {

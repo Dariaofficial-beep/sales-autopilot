@@ -91,6 +91,21 @@ onboarding_steps:
   - "Access and data we need from you"
   - "First result we deliver and when"
 
+# Connect any other system. See docs/integrations.md.
+integrations:
+  # Secret that every system must send as "key" to the integration hub (scenario 18).
+  # start.py generates a random one. Never publish it on a website.
+  inbound_key: "change-me-to-a-long-random-string"
+  # Platforms without an API: their notification emails are read by AI (scenario 19).
+  email_bridge_senders: ["contra.com", "upwork.com", "fiverr.com", "malt.com", "freelancer.com"]
+  # Tell other systems when a contact reaches a status (scenario 20). Leave empty to skip.
+  # format: "json" (any webhook: Zapier, n8n, your backend, Google Apps Script) or "slack" (Slack/Teams incoming webhook).
+  outbound:
+    - name: "Team chat"
+      url: "https://hooks.slack.com/services/REPLACE_ME"
+      format: "slack"
+      events: ["meeting_booked", "customer", "gdpr_request"]
+
 schedule:
   timezone_note: "Make runs in your organization timezone"
   brief_time: "08:30"

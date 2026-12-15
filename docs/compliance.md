@@ -29,6 +29,8 @@ Country rules change. A maintained table: [Fieldfisher, EU e-marketing requireme
 | Processors (Art. 28) | Sign or accept the DPA of each service: HubSpot, Make, Apollo, Anthropic, Google, Telegram, Twilio. List them in your privacy notice and record of processing. |
 | International transfers (Chapter V) | Several services process data outside the EU. Use their EU data residency where offered (HubSpot EU data centre, Make eu1/eu2 zone) and check each DPA's transfer mechanism. |
 
+**Other systems (scenarios 18-20).** Leads sent to the hub need a lawful basis in the payload (`consent` for people who filled in your form). Platform inquiries (scenario 19) use `contract`: the client contacted you about a project (Art. 6(1)(b), steps before a contract at their request). Scenario 19 never writes to anyone, and replies happen inside the platform under its terms. Every system that receives contact data from scenario 20 is a processor or recipient: list it in your privacy notice and sign its DPA.
+
 **Buying committee (scenario 15).** Colleagues found for a strong lead are new data subjects: they get their own `lawful_basis`, go through the same approval, receive the same Art. 14 footer in their first email and can object like anyone else. Keep the number per company small (the default is up to 4 per lead).
 
 **Why a suppression list keeps a hash after erasure.** If you delete everything, the next Apollo search can import the same person again and you would write to someone who objected. Keeping the minimum needed to honour the objection is the standard approach; a SHA-256 hash of the email (and of the Apollo ID) cannot be read back as a name or address. Mention it in your privacy notice.

@@ -45,6 +45,7 @@ flowchart LR
 - **It protects your domain.** Bounces are caught and excluded, and sending pauses by itself when bounces pile up.
 - **It learns every week.** A Monday report shows the funnel, what works and what doesn't, and three experiments to run next.
 - **Speed to lead.** Inbound leads who asked to be contacted trigger an instant 🔥 alert.
+- **Connects to anything.** A secured webhook hub for websites, Zapier, n8n, Stripe, dialers; an email bridge for platforms without an API such as Contra and Upwork (AI reads their notifications and drafts your reply); status events out to Slack, Teams, Sheets or any webhook. See [docs/integrations.md](docs/integrations.md).
 - **Talk to it.** `note Anna: <call notes>` turns notes into a summary, next steps and a recap email; `pipeline` reviews your deals; `today` plans your day.
 
 ## What it does, stage by stage
@@ -60,6 +61,7 @@ flowchart LR
 | **Won** | Welcome email draft with your onboarding steps, contact marked as customer, kick-off task, first check-in scheduled | Approve, run the kick-off |
 | **Post-sale** | Check-in and NPS drafts every 90 days, NPS score saved from replies, referral ask for promoters, churn alert and recovery draft for detractors, renewal draft 60 days before `Renewal date`, nurture for "not now", win-back for lost deals | Approve |
 | **Growth engine** | Buying committee search for strong leads, bounce protection with auto-pause, weekly report with experiments, instant inbound alerts | Run the experiments |
+| **Other systems** | Leads, notes, call notes, deals and statuses in from any tool; platform inquiries (Contra, Upwork...) become deals with a reply draft; status changes out to your team tools | Paste platform replies; connect your tools once |
 | **GDPR** | Opt-outs and erasures go to a hashed suppression list; HubSpot GDPR delete on `Erase confirmed`; weekly retention review | Verify requests, answer within one month, decide on retention |
 | **Assistant** | Telegram bot: one-tap Approve / Reject / Rewrite under every draft; `find`, `draft`, `note`, `today`, `pipeline`; morning brief at 08:30 with the top 3 actions | Talk to it |
 
@@ -85,8 +87,11 @@ flowchart LR
 | 15 | Buying committee: colleagues of strong leads | daily |
 | 16 | Deliverability: catch bounced emails | every 15 min |
 | 17 | Weekly report and what to improve | Mondays |
+| 18 | Integration hub: any system in (secured webhook) | instantly |
+| 19 | Email bridge for platforms without an API (Contra, Upwork, Fiverr, Malt...) | every 15 min |
+| 20 | Send events to other systems (Slack, Teams, Sheets, any webhook) | every 15 min |
 
-You can run only the parts you need: `package: starter` builds 12 scenarios (`00`-`05`, `12`, `12b`, `13`, `14`, `16`, `17`).
+You can run only the parts you need: `package: starter` builds up to 15 scenarios (`00`-`05`, `12`, `12b`, `13`, `14`, `16`-`20`). Scenarios 19 and 20 are built only when you configure them.
 
 ## The review screen is HubSpot
 
@@ -153,6 +158,7 @@ Full walkthrough: [docs/setup.md](docs/setup.md). EU rules and deliverability: [
 - Offers, prices, proof points: `config/offers.yaml`.
 - What the AI may say about your company (FAQ, objections, cases, competitors, policies): `config/knowledge.yaml` (copy from `knowledge.example.yaml`).
 - Who else to reach in a strong account: `committee_titles` in `config/icp.yaml`.
+- Other systems and platforms: `integrations` in `config/settings.yaml`, recipes in [docs/integrations.md](docs/integrations.md).
 - Limits, lifecycle timings, onboarding steps, schedule: `config/settings.yaml`.
 
 ## Contributing

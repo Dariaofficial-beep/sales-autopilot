@@ -1,0 +1,200 @@
+{
+  "name": "Sales 20 - Send events to other systems (Slack, Sheets, any webhook)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/search",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"lastmodifieddate\",\n          \"operator\": \"GTE\",\n          \"value\": \"{{formatDate(addHours(now; -2); x)}}\"\n        },\n        {\n          \"propertyName\": \"sdr_status\",\n          \"operator\": \"IN\",\n          \"values\": [\n            \"meeting_booked\",\n            \"customer\",\n            \"gdpr_request\"\n          ]\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"firstname\",\n    \"lastname\",\n    \"email\",\n    \"phone\",\n    \"company\",\n    \"jobtitle\",\n    \"website\",\n    \"sdr_status\",\n    \"sdr_lead_source\",\n    \"sales_source_detail\",\n    \"sdr_ai_score\",\n    \"sdr_ai_offer\",\n    \"sales_pushed_status\"\n  ],\n  \"limit\": 100\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "array": "{{1.body.results}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 4,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{2.properties}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1200,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "Not sent yet",
+        "conditions": [
+          [
+            {
+              "a": "{{2.properties.sdr_status}}",
+              "o": "text:notequal",
+              "b": "{{2.properties.sales_pushed_status}}"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{2.properties.sdr_status}}: {{2.properties.firstname}} {{2.properties.lastname}}, {{2.properties.company}} https://app.hubspot.com/contacts/00000000/record/0-1/{{2.id}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1500,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 6,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 1800,
+          "y": 0
+        }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 10,
+              "module": "http:MakeRequest",
+              "version": 4,
+              "parameters": {
+                "authenticationType": "noAuth"
+              },
+              "mapper": {
+                "url": "https://hooks.slack.com/services/REPLACE_ME",
+                "method": "post",
+                "headers": [],
+                "queryParameters": [],
+                "contentType": "json",
+                "inputMethod": "jsonString",
+                "jsonStringBodyContent": "{\"text\": {{5.json}}}",
+                "parseResponse": false
+              },
+              "metadata": {
+                "designer": {
+                  "x": 3000,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "Team chat",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{2.properties.sdr_status}}",
+                      "o": "text:pattern",
+                      "b": "^(meeting_booked|customer|gdpr_request)$"
+                    }
+                  ]
+                ]
+              },
+              "onerror": [
+                {
+                  "id": 30,
+                  "module": "builtin:Ignore",
+                  "version": 1,
+                  "parameters": {},
+                  "mapper": {},
+                  "metadata": {
+                    "designer": {
+                      "x": 9000,
+                      "y": 150
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 50,
+              "module": "hubspotcrm:MakeAPICall",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "url": "/crm/v3/objects/contacts/{{2.id}}",
+                "method": "PATCH",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "body": "{\"properties\": {\"sales_pushed_status\": \"{{2.properties.sdr_status}}\"}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 15000,
+                  "y": 0
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": true,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

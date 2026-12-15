@@ -40,7 +40,9 @@
     "sales_renewal_date": "Дата продовження",
     "sdr_committee_checked": "Команду рішення перевірено",
     "sales_lost_followup": "Повернення заплановано",
-    "sales_last_coached": "Остання AI-порада по угоді"
+    "sales_last_coached": "Остання AI-порада по угоді",
+    "sales_source_detail": "Деталі джерела (платформа, форма, система)",
+    "sales_pushed_status": "Останній статус, переданий в інші системи"
   },
   "options": {
     "sdr_status": {
@@ -70,7 +72,9 @@
       "manual": "Вручну",
       "inbound_booking": "Запис на зустріч",
       "committee": "Колега ліда (команда рішення)",
-      "inbound": "Вхідний (форма, згода)"
+      "inbound": "Вхідний (форма, згода)",
+      "integration": "Інтеграція (вебхук)",
+      "platform": "Платформа (Contra, Upwork...)"
     },
     "sdr_sms_consent": {
       "true": "Так",
