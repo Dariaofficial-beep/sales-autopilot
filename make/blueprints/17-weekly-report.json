@@ -1,0 +1,308 @@
+{
+  "name": "Sales 17 - Weekly report and what to improve",
+  "flow": [
+    {
+      "id": 1,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/search",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"sdr_last_sent_date\",\n          \"operator\": \"GTE\",\n          \"value\": \"{{formatDate(parseDate(formatDate(addDays(now; -7); YYYY-MM-DD; UTC); YYYY-MM-DD; UTC); x)}}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"hs_object_id\"\n  ],\n  \"limit\": 1\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/search",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"sdr_status\",\n          \"operator\": \"IN\",\n          \"values\": [\n            \"in_conversation\",\n            \"meeting_booked\",\n            \"call_done\"\n          ]\n        },\n        {\n          \"propertyName\": \"lastmodifieddate\",\n          \"operator\": \"GTE\",\n          \"value\": \"{{formatDate(parseDate(formatDate(addDays(now; -7); YYYY-MM-DD; UTC); YYYY-MM-DD; UTC); x)}}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"hs_object_id\"\n  ],\n  \"limit\": 1\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/search",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"sales_next_meeting\",\n          \"operator\": \"GTE\",\n          \"value\": \"{{formatDate(parseDate(formatDate(addDays(now; -7); YYYY-MM-DD; UTC); YYYY-MM-DD; UTC); x)}}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"hs_object_id\"\n  ],\n  \"limit\": 1\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 4,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/deals/search",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"createdate\",\n          \"operator\": \"GTE\",\n          \"value\": \"{{formatDate(parseDate(formatDate(addDays(now; -7); YYYY-MM-DD; UTC); YYYY-MM-DD; UTC); x)}}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"hs_object_id\"\n  ],\n  \"limit\": 1\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1200,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 5,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/deals/search",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"dealstage\",\n          \"operator\": \"EQ\",\n          \"value\": \"closedwon\"\n        },\n        {\n          \"propertyName\": \"closedate\",\n          \"operator\": \"GTE\",\n          \"value\": \"{{formatDate(parseDate(formatDate(addDays(now; -7); YYYY-MM-DD; UTC); YYYY-MM-DD; UTC); x)}}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"hs_object_id\"\n  ],\n  \"limit\": 1\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1500,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 6,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/search",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"sdr_status\",\n          \"operator\": \"IN\",\n          \"values\": [\n            \"not_interested\",\n            \"do_not_contact\"\n          ]\n        },\n        {\n          \"propertyName\": \"lastmodifieddate\",\n          \"operator\": \"GTE\",\n          \"value\": \"{{formatDate(parseDate(formatDate(addDays(now; -7); YYYY-MM-DD; UTC); YYYY-MM-DD; UTC); x)}}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"hs_object_id\"\n  ],\n  \"limit\": 1\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1800,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 7,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/search",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"sdr_status\",\n          \"operator\": \"EQ\",\n          \"value\": \"bounced\"\n        },\n        {\n          \"propertyName\": \"lastmodifieddate\",\n          \"operator\": \"GTE\",\n          \"value\": \"{{formatDate(parseDate(formatDate(addDays(now; -7); YYYY-MM-DD; UTC); YYYY-MM-DD; UTC); x)}}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"hs_object_id\"\n  ],\n  \"limit\": 1\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2100,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 8,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/search",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"sdr_status\",\n          \"operator\": \"IN\",\n          \"values\": [\n            \"in_conversation\",\n            \"meeting_booked\",\n            \"call_done\",\n            \"customer\"\n          ]\n        },\n        {\n          \"propertyName\": \"lastmodifieddate\",\n          \"operator\": \"GTE\",\n          \"value\": \"{{formatDate(parseDate(formatDate(addDays(now; -30); YYYY-MM-DD; UTC); YYYY-MM-DD; UTC); x)}}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"jobtitle\",\n    \"company\",\n    \"sdr_lead_source\",\n    \"sdr_ai_score\",\n    \"sdr_ai_offer\",\n    \"sdr_ai_hook\",\n    \"sdr_draft_email_subject\",\n    \"sdr_last_reply_summary\"\n  ],\n  \"limit\": 25\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2400,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 9,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/search",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"sdr_status\",\n          \"operator\": \"IN\",\n          \"values\": [\n            \"not_interested\",\n            \"do_not_contact\"\n          ]\n        },\n        {\n          \"propertyName\": \"lastmodifieddate\",\n          \"operator\": \"GTE\",\n          \"value\": \"{{formatDate(parseDate(formatDate(addDays(now; -30); YYYY-MM-DD; UTC); YYYY-MM-DD; UTC); x)}}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"jobtitle\",\n    \"company\",\n    \"sdr_lead_source\",\n    \"sdr_ai_score\",\n    \"sdr_ai_offer\",\n    \"sdr_ai_hook\",\n    \"sdr_draft_email_subject\",\n    \"sdr_last_reply_summary\"\n  ],\n  \"limit\": 25\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2700,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 10,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{8.body.results}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 3000,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 11,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{9.body.results}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 3300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 12,
+      "module": "anthropic-claude:createAMessage",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 2000,
+        "messages": [
+          {
+            "role": "user",
+            "inputType": "single",
+            "content": "Write the weekly sales report for Alex (Acme Automation) in English. Plain text for Telegram, max 300 words. Use only the numbers and records below; do not invent data. If a sample is too small to conclude, say so.\n\nStructure:\n1. Numbers this week (one line each) and the conversion between steps.\n2. What works: patterns in the positive replies (which offer, which kind of opening, which roles, which sources).\n3. What does not: patterns in the negative replies and bounces.\n4. Three concrete experiments for next week, each one line, each something the salesperson can change in config/offers.yaml, config/icp.yaml or the prompts (for example: \"test offer X for role Y\", \"narrow ICP to Z\").\n5. One warning if anything looks risky for deliverability (bounces above 2% of sent, many unsubscribes).\n\nContacts emailed in the last 7 days: {{1.body.total}}\nPositive conversations started or moved: {{2.body.total}}\nMeetings booked: {{3.body.total}}\nNew deals: {{4.body.total}}\nDeals won: {{5.body.total}}\nNot interested / unsubscribed: {{6.body.total}}\nBounced: {{7.body.total}}\n\nSample of positive contacts (JSON): {{10.json}}\nSample of negative contacts (JSON): {{11.json}}\n"
+          }
+        ]
+      },
+      "metadata": {
+        "designer": {
+          "x": 3600,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 13,
+      "module": "telegram:SendReplyMessage",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "chatId": "000000000",
+        "text": "📊 {{trim(replace(replace(get(map(12.content; text; type; text); 1); ```json; emptystring); ```; emptystring))}}",
+        "disableWebPagePreview": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 3900,
+          "y": 0
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": true,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

@@ -10,3 +10,4 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 MY-NEXT-STEPS.md
+config/knowledge.yaml

@@ -23,6 +23,10 @@ If the email contains a 0-10 rating (an answer to "how likely are you to recomme
 - Sign as [[SENDER_NAME]], [[SENDER_COMPANY]].
 - For other categories set both draft fields to "".
 
+## Company knowledge (FAQ, objections, case studies, competitors). Use it; never contradict it; never go beyond it on prices or promises
+
+[[KNOWLEDGE]]
+
 ## Context about this contact (from the CRM)
 
 Customer already: <<IS_CUSTOMER>>

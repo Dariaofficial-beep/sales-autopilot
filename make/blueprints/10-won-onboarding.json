@@ -300,8 +300,10 @@
       "parameters": {},
       "mapper": {
         "chatId": "000000000",
-        "text": "Deal won: {{2.properties.dealname}}. Welcome email draft is ready for {{4.body.properties.firstname}} {{4.body.properties.lastname}}. Approve: approve {{4.id}}\nhttps://app.hubspot.com/contacts/00000000/record/0-1/{{4.id}}",
-        "disableWebPagePreview": true
+        "text": "Deal won: {{2.properties.dealname}}. Welcome email draft is ready for {{4.body.properties.firstname}} {{4.body.properties.lastname}}.\n\n{{9.sdr_draft_email_subject}}\n\n{{9.sdr_draft_email_body}}\nhttps://app.hubspot.com/contacts/00000000/record/0-1/{{4.id}}",
+        "disableWebPagePreview": true,
+        "replyMarkupAssembleType": "reply_markup_enter",
+        "replyMarkup": "{\"inline_keyboard\": [[{\"text\": \"✅ Approve\", \"callback_data\": \"approve:{{4.id}}\"}, {\"text\": \"❌ Reject\", \"callback_data\": \"reject:{{4.id}}\"}], [{\"text\": \"✍️ Rewrite\", \"callback_data\": \"redo:{{4.id}}\"}, {\"text\": \"HubSpot\", \"url\": \"https://app.hubspot.com/contacts/00000000/record/0-1/{{4.id}}\"}]]}"
       },
       "metadata": {
         "designer": {

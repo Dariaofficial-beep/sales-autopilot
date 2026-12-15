@@ -26,6 +26,30 @@
       }
     },
     {
+      "id": 12,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/search",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"sdr_status\",\n          \"operator\": \"EQ\",\n          \"value\": \"bounced\"\n        },\n        {\n          \"propertyName\": \"lastmodifieddate\",\n          \"operator\": \"GTE\",\n          \"value\": \"{{formatDate(parseDate(formatDate(addDays(now; -7); YYYY-MM-DD; UTC); YYYY-MM-DD; UTC); x)}}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"sdr_status\"\n  ],\n  \"limit\": 1\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 3600,
+          "y": 0
+        }
+      }
+    },
+    {
       "id": 2,
       "module": "hubspotcrm:MakeAPICall",
       "version": 2,
@@ -49,13 +73,18 @@
         }
       },
       "filter": {
-        "name": "Under the daily cap",
+        "name": "Under the daily cap and bounce guard",
         "conditions": [
           [
             {
               "a": "{{1.body.total}}",
               "o": "number:less",
               "b": "20"
+            },
+            {
+              "a": "{{12.body.total}}",
+              "o": "number:less",
+              "b": "4"
             }
           ]
         ]

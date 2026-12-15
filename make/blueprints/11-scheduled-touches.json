@@ -67,7 +67,7 @@
           {
             "role": "user",
             "inputType": "single",
-            "content": "Write a short email from Alex at Acme Automation in English (or the contact's language if the record shows it). A human reviews it before sending.\n\nReason for this touch: {{2.properties.sales_touch_reason}}\n\n- \"checkin\": existing customer. Ask how things are going with what they bought, offer help, one concrete tip if the record supports it. Max 90 words.\n- \"nps\": existing customer. Ask one question: \"On a scale of 0-10, how likely are you to recommend us to a colleague?\" and invite one sentence of feedback. Max 60 words.\n- \"renewal\": existing customer whose contract renews soon. Recap value delivered (only facts from the record), ask about plans for the next period, offer a short call: https://calendly.com/your-name/30min. Max 110 words.\n- \"nurture\": a prospect who said \"not now\" some months ago. Reference that conversation, share one new relevant angle, ask if timing is better now. Max 80 words. No pressure.\n\nPlain text, no links except the booking link where stated. Never invent facts. Sign as Alex, Acme Automation.\n\nContact record (JSON):\n{{3.json}}\n\nReturn ONLY one JSON object, no markdown fences:\n{\"sdr_draft_email_subject\": \"...\", \"sdr_draft_email_body\": \"...\"}\n"
+            "content": "Write a short email from Alex at Acme Automation in English (or the contact's language if the record shows it). A human reviews it before sending.\n\nReason for this touch: {{2.properties.sales_touch_reason}}\n\n- \"checkin\": existing customer. Ask how things are going with what they bought, offer help, one concrete tip if the record supports it. Max 90 words.\n- \"nps\": existing customer. Ask one question: \"On a scale of 0-10, how likely are you to recommend us to a colleague?\" and invite one sentence of feedback. Max 60 words.\n- \"renewal\": existing customer whose contract renews soon. Recap value delivered (only facts from the record), ask about plans for the next period, offer a short call: https://calendly.com/your-name/30min. Max 110 words.\n- \"nurture\": a prospect who said \"not now\" some months ago. Reference that conversation, share one new relevant angle, ask if timing is better now. Max 80 words. No pressure.\n- \"referral\": a happy customer (gave a high NPS score). Thank them for the score, ask whether one colleague or partner could benefit, and whether they would leave a short public review. Max 80 words. One clear ask, easy to say no.\n- \"recovery\": a customer who gave a low NPS score. Thank them for honesty, acknowledge the problem from their feedback in the record without excuses, propose a short call to fix it: https://calendly.com/your-name/30min. Max 90 words. No selling.\n- \"winback\": a prospect whose deal was lost some months ago. Reference the earlier conversation neutrally, mention one thing that may have changed (new option, new result) only if the record or the offer list supports it, ask if it is worth revisiting. Max 80 words.\n\nPlain text, no links except the booking link where stated. Never invent facts. Sign as Alex, Acme Automation.\n\nContact record (JSON):\n{{3.json}}\n\nReturn ONLY one JSON object, no markdown fences:\n{\"sdr_draft_email_subject\": \"...\", \"sdr_draft_email_body\": \"...\"}\n"
           }
         ]
       },
@@ -148,7 +148,7 @@
           }
         ],
         "qs": [],
-        "body": "{\"properties\": {\n  \"sdr_status\": \"draft_ready\",\n  \"sdr_after_send\": \"{{if(2.properties.sales_touch_reason = nurture; nurture; customer)}}\",\n  \"sales_touch_reason\": \"{{switch(2.properties.sales_touch_reason; checkin; nps; nps; checkin; renewal; checkin; emptystring)}}\",\n  \"sales_next_touch_date\": \"{{if(2.properties.sales_touch_reason = nurture; emptystring; formatDate(addDays(now; 90); YYYY-MM-DD; UTC))}}\"\n}}"
+        "body": "{\"properties\": {\n  \"sdr_status\": \"draft_ready\",\n  \"sdr_after_send\": \"{{if(2.properties.sales_touch_reason = nurture; nurture; if(2.properties.sales_touch_reason = winback; nurture; customer))}}\",\n  \"sales_touch_reason\": \"{{switch(2.properties.sales_touch_reason; checkin; nps; nps; checkin; renewal; checkin; referral; checkin; recovery; checkin; emptystring)}}\",\n  \"sales_next_touch_date\": \"{{if(2.properties.sales_touch_reason = nurture; emptystring; if(2.properties.sales_touch_reason = winback; emptystring; formatDate(addDays(now; 90); YYYY-MM-DD; UTC)))}}\"\n}}"
       },
       "metadata": {
         "designer": {
@@ -164,8 +164,10 @@
       "parameters": {},
       "mapper": {
         "chatId": "000000000",
-        "text": "Draft ready ({{2.properties.sales_touch_reason}}): {{2.properties.firstname}} {{2.properties.lastname}}, {{2.properties.company}}. Approve: approve {{2.id}}\nhttps://app.hubspot.com/contacts/00000000/record/0-1/{{2.id}}",
-        "disableWebPagePreview": true
+        "text": "Draft ready ({{2.properties.sales_touch_reason}}): {{2.properties.firstname}} {{2.properties.lastname}}, {{2.properties.company}}\n\n{{6.sdr_draft_email_subject}}\n\n{{6.sdr_draft_email_body}}\nhttps://app.hubspot.com/contacts/00000000/record/0-1/{{2.id}}",
+        "disableWebPagePreview": true,
+        "replyMarkupAssembleType": "reply_markup_enter",
+        "replyMarkup": "{\"inline_keyboard\": [[{\"text\": \"✅ Approve\", \"callback_data\": \"approve:{{2.id}}\"}, {\"text\": \"❌ Reject\", \"callback_data\": \"reject:{{2.id}}\"}], [{\"text\": \"✍️ Rewrite\", \"callback_data\": \"redo:{{2.id}}\"}, {\"text\": \"HubSpot\", \"url\": \"https://app.hubspot.com/contacts/00000000/record/0-1/{{2.id}}\"}]]}"
       },
       "metadata": {
         "designer": {

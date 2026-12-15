@@ -47,6 +47,8 @@ cp config/offers.example.yaml config/offers.yaml
 
 - `settings.yaml`: package (`starter` or `full`), `ui_language` (`en` or `uk`: language of Telegram alerts and AI notes), sender, booking link, **legal block** (company name, address, privacy notice URL: these go into the GDPR footer of every cold email), HubSpot portal and pipeline IDs, Telegram chat ID, limits, lifecycle timings, onboarding steps.
 - `icp.yaml`: Apollo filters. Test them in the Apollo UI first, then copy the same filters.
+- `knowledge.yaml` (optional, strongly recommended): copy `knowledge.example.yaml`; your FAQ, objection answers, case studies, competitors and policies. Replies, briefs, proposals and deal coaching use only what is written here.
+- `icp.yaml` also holds `committee_titles`: the roles scenario `15` looks for in the companies of your strongest leads.
 - `offers.yaml`: your real services. Replace every `REPLACE` value with a real, provable result or delete the line. The build refuses to run while placeholders remain.
 
 Then build:
@@ -80,28 +82,28 @@ For each file in `make/blueprints-local/`:
 3. Scenario `00`: click the webhook module > Add > copy the URL. That is your "add a lead" endpoint.
 4. Scenario `05`: in the Gmail module pick the INBOX folder.
 5. Scenario `06`: click the webhook module > Add > copy the URL, then create a Calendly webhook subscription for `invitee.created` pointing to it (Calendly > Integrations > Webhooks, or the Calendly API). Calendly webhooks need a paid Calendly plan.
-6. Scenario `13`: the Telegram trigger takes over the bot's updates. Use the same bot as for alerts; it only answers the chat ID from `settings.yaml`.
+6. Scenario `13`: the Telegram trigger takes over the bot's updates. Use the same bot as for alerts; it only answers the chat ID from `settings.yaml`. It also handles the ✅ / ❌ / ✍️ buttons under every draft, so keep it on.
+   Scenario `16`: pick the same Gmail connection as in `05` (it reads delivery failure notices).
 7. Run once with **Run once** to let Make learn the data structures (the JSON parse modules need one real run).
 8. Set the schedule from `schedules.json` in the same folder and switch the scenario on.
 
 Turn them on in this order, checking results in HubSpot after each:
 
-1. Prospecting: `01` > `02` > (review a few drafts) > `05` > `03` > `04`, plus `12` and `12b` from day one.
-2. Assistant: `13`, `14`.
-3. Meetings and deals: `06`, `07`, `08`, `09`.
-4. Post-sale: `10`, `11`, `11b`.
+1. Prospecting: `01` > `02` > (review a few drafts) > `05` > `03` > `04`, plus `12`, `12b` and `16` from day one.
+2. Assistant and learning: `13`, `14`, `17`.
+3. Meetings and deals: `06`, `07`, `08`, `09`, `15`.
+4. Post-sale: `10`, `10b`, `11`, `11b`.
 
 ## 6. Daily routine
 
 **Morning.** At 08:30 the Telegram brief lists the three most important actions: replies to answer, today's meetings, drafts waiting, stalled deals, open GDPR requests.
 
-**Reviewing a draft** (any kind: first email, follow-up, reply, recap, welcome, check-in):
-1. Telegram pings you with a HubSpot link.
-2. Read the context (dossier, last reply, call summary) and edit `Draft email subject` and `Draft email body`.
-3. Set `SDR status` to **Approved** (or reply `approve <id>` to the bot), or **Rejected**.
+**Reviewing a draft** (any kind: first email, follow-up, reply, recap, welcome, check-in, deal nudge):
+1. Telegram sends the full draft with buttons: ✅ Approve, ❌ Reject, ✍️ Rewrite, HubSpot.
+2. One tap is enough. To edit the text yourself, open HubSpot, change `Draft email subject` and `Draft email body`, set `SDR status` to **Approved**.
 4. Within 15 minutes, in the send window, the email goes out and is logged on the contact. The status moves on by itself: `Sent` for cold emails, `In conversation` or `Customer` for the rest.
 
-**After a call.** Paste your notes into `Call notes`, set `SDR status` to **Call done**. A summary, next steps and a recap email draft follow.
+**After a call.** Tell the bot `note <name>: <your notes>`, or paste the notes into `Call notes` and set `SDR status` to **Call done**. A summary, next steps and a recap email draft follow.
 
 **Proposal.** On the deal, set `Proposal status` to **Requested**. The draft appears in `Proposal draft`. Edit it, send it yourself, set `Proposal status` to **Sent**.
 
@@ -111,7 +113,13 @@ Turn them on in this order, checking results in HubSpot after each:
 
 **GDPR request.** Telegram tells you. Verify who is asking, answer within one month. For deletion set `SDR status` to **Erase confirmed**; scenario `12` erases the contact and keeps only a hash.
 
-**Assistant commands** (Telegram, your chat only): `find <name or company>`, `draft <name>: <what to write>`, `approve <HubSpot ID>`, `today`, `help`. Free text works too.
+**Stalled deals.** Every morning up to 5 deals quiet for 14+ days get a coaching message: risk, next step and a nudge email with buttons.
+
+**After NPS.** A 9-10 score schedules a referral and review ask; 0-6 sends you a churn alert at once and a recovery draft the next morning.
+
+**Mondays.** The weekly report: funnel numbers, what works, what does not, three experiments. Change `offers.yaml`, `icp.yaml` or the prompts accordingly and rebuild.
+
+**Assistant commands** (Telegram, your chat only): `find <name or company>`, `draft <name>: <what to write>`, `note <name>: <call notes>`, `approve <HubSpot ID>`, `today`, `pipeline`, `help`. Free text works too.
 
 **LinkedIn.** Copy `Draft LinkedIn note` and send the invitation yourself.
 

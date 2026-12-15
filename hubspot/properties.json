@@ -82,6 +82,10 @@
         {
           "label": "Error",
           "value": "error"
+        },
+        {
+          "label": "Bounced (email does not exist)",
+          "value": "bounced"
         }
       ]
     },
@@ -106,6 +110,14 @@
         {
           "label": "Inbound booking",
           "value": "inbound_booking"
+        },
+        {
+          "label": "Buying committee (colleague of a lead)",
+          "value": "committee"
+        },
+        {
+          "label": "Inbound (form, consent)",
+          "value": "inbound"
         }
       ]
     },
@@ -319,6 +331,18 @@
         {
           "label": "Nurture re-engage",
           "value": "nurture"
+        },
+        {
+          "label": "Referral / review ask",
+          "value": "referral"
+        },
+        {
+          "label": "Recovery (low NPS)",
+          "value": "recovery"
+        },
+        {
+          "label": "Win-back (lost deal)",
+          "value": "winback"
         }
       ]
     },
@@ -345,6 +369,23 @@
       "label": "Last NPS score (0-10)",
       "type": "number",
       "fieldType": "number"
+    },
+    {
+      "name": "sdr_committee_checked",
+      "label": "Buying committee searched",
+      "type": "enumeration",
+      "fieldType": "select",
+      "description": "Set by scenario 15 after looking for colleagues of this lead.",
+      "options": [
+        {
+          "label": "Yes",
+          "value": "yes"
+        },
+        {
+          "label": "No",
+          "value": "no"
+        }
+      ]
     }
   ],
   "deal_group": {
@@ -398,6 +439,28 @@
     {
       "name": "sales_renewal_date",
       "label": "Renewal date",
+      "type": "date",
+      "fieldType": "date"
+    },
+    {
+      "name": "sales_lost_followup",
+      "label": "Win-back scheduled",
+      "type": "enumeration",
+      "fieldType": "select",
+      "options": [
+        {
+          "label": "Yes",
+          "value": "yes"
+        },
+        {
+          "label": "No",
+          "value": "no"
+        }
+      ]
+    },
+    {
+      "name": "sales_last_coached",
+      "label": "Last AI deal coaching",
       "type": "date",
       "fieldType": "date"
     }

@@ -149,8 +149,10 @@
       "parameters": {},
       "mapper": {
         "chatId": "000000000",
-        "text": "Follow-up draft ready: {{2.properties.firstname}} {{2.properties.lastname}} ({{2.properties.company}}), step {{2.properties.sdr_step}}\nApprove: approve {{2.id}}\nhttps://app.hubspot.com/contacts/00000000/record/0-1/{{2.id}}",
-        "disableWebPagePreview": true
+        "text": "Follow-up draft ready: {{2.properties.firstname}} {{2.properties.lastname}} ({{2.properties.company}}), step {{2.properties.sdr_step}}\n\n{{5.sdr_draft_email_subject}}\n\n{{5.sdr_draft_email_body}}",
+        "disableWebPagePreview": true,
+        "replyMarkupAssembleType": "reply_markup_enter",
+        "replyMarkup": "{\"inline_keyboard\": [[{\"text\": \"✅ Approve\", \"callback_data\": \"approve:{{2.id}}\"}, {\"text\": \"❌ Reject\", \"callback_data\": \"reject:{{2.id}}\"}], [{\"text\": \"✍️ Rewrite\", \"callback_data\": \"redo:{{2.id}}\"}, {\"text\": \"HubSpot\", \"url\": \"https://app.hubspot.com/contacts/00000000/record/0-1/{{2.id}}\"}]]}"
       },
       "metadata": {
         "designer": {

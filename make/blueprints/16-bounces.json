@@ -1,0 +1,156 @@
+{
+  "name": "Sales 16 - Deliverability: catch bounced emails",
+  "flow": [
+    {
+      "id": 1,
+      "module": "google-email:TriggerNewEmail",
+      "version": 2,
+      "parameters": {
+        "folder": "INBOX",
+        "searchType": "gmail",
+        "xGmRaw": "from:(mailer-daemon OR postmaster) newer_than:2d",
+        "markSeen": false,
+        "maxResults": 20
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "anthropic-claude:createAMessage",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 2000,
+        "messages": [
+          {
+            "role": "user",
+            "inputType": "single",
+            "content": "This is an email delivery failure notice (bounce). Find the email address that could not be delivered.\n\nReturn ONLY that email address in lowercase, nothing else. If there is none, or the message is not a delivery failure, return NONE.\n\nSubject: {{1.subject}}\n\n{{substring(ifempty(1.text; stripHTML(1.html)); 0; 3000)}}\n"
+          }
+        ]
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/search",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"email\",\n          \"operator\": \"EQ\",\n          \"value\": \"{{lower(trim(get(map(2.content; text; type; text); 1)))}}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"email\",\n    \"sdr_status\"\n  ],\n  \"limit\": 1\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "An address was found",
+        "conditions": [
+          [
+            {
+              "a": "{{lower(trim(get(map(2.content; text; type; text); 1)))}}",
+              "o": "text:contains",
+              "b": "@"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "array": "{{3.body.results}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1200,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 5,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/{{4.id}}",
+        "method": "PATCH",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\"properties\": {\"sdr_status\": \"bounced\", \"sdr_next_followup_date\": \"\"}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1500,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 6,
+      "module": "telegram:SendReplyMessage",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "chatId": "000000000",
+        "text": "📭 Bounced: {{4.properties.email}}. The contact is excluded from sending. More than 4 bounces in 7 days pauses sending automatically.",
+        "disableWebPagePreview": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 1800,
+          "y": 0
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": true,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

@@ -122,6 +122,30 @@
       }
     },
     {
+      "id": 12,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/search",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"sdr_status\",\n          \"operator\": \"EQ\",\n          \"value\": \"bounced\"\n        },\n        {\n          \"propertyName\": \"lastmodifieddate\",\n          \"operator\": \"GTE\",\n          \"value\": \"{{formatDate(parseDate(formatDate(addDays(now; -7); YYYY-MM-DD; UTC); YYYY-MM-DD; UTC); x)}}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"sdr_status\"\n  ],\n  \"limit\": 1\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 3600,
+          "y": 0
+        }
+      }
+    },
+    {
       "id": 6,
       "module": "json:TransformToJSON",
       "version": 1,
@@ -193,7 +217,7 @@
           {
             "role": "user",
             "inputType": "single",
-            "content": "Write the morning brief for Alex in English: plain text for Telegram, max 180 words.\n\nStart with the 3 most important actions today, numbered, each one line. Then short counts. Prioritize in this order: replies from interested prospects and customers, meetings today, drafts waiting for review, stalled deals, everything else. Use only the data below; do not invent names.\n\nDrafts waiting for review: {{1.body.total}} {{6.json}}\nContacts in active conversation: {{2.body.total}} {{7.json}}\nMeetings today: {{3.body.total}} {{8.json}}\nStalled open deals: {{4.body.total}} {{9.json}}\nGDPR requests open: {{5.body.total}}\n"
+            "content": "Write the morning brief for Alex in English: plain text for Telegram, max 180 words.\n\nStart with the 3 most important actions today, numbered, each one line. Then short counts. Prioritize in this order: replies from interested prospects and customers, meetings today, drafts waiting for review, stalled deals, everything else. Use only the data below; do not invent names.\n\nDrafts waiting for review: {{1.body.total}} {{6.json}}\nContacts in active conversation: {{2.body.total}} {{7.json}}\nMeetings today: {{3.body.total}} {{8.json}}\nStalled open deals: {{4.body.total}} {{9.json}}\nGDPR requests open: {{5.body.total}}\nBounced emails in the last 7 days (sending pauses automatically above the limit): {{12.body.total}}\n"
           }
         ]
       },

@@ -13,6 +13,11 @@ Structure (plain text with simple headings, max 500 words):
 Our offers:
 [[OFFERS]]
 
+## Company knowledge (FAQ, objections, case studies, competitors). Use it; never contradict it; never go beyond it on prices or promises
+
+[[KNOWLEDGE]]
+
+
 Deal: <<DEAL_JSON>>
 Contact: <<CONTACT_JSON>>
 

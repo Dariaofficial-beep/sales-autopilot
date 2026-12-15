@@ -1,0 +1,295 @@
+{
+  "name": "Sales 15 - Buying committee: find colleagues of strong leads",
+  "flow": [
+    {
+      "id": 1,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/search",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"sdr_ai_score\",\n          \"operator\": \"GTE\",\n          \"value\": \"8\"\n        },\n        {\n          \"propertyName\": \"sdr_status\",\n          \"operator\": \"IN\",\n          \"values\": [\n            \"sent\",\n            \"in_conversation\",\n            \"meeting_booked\"\n          ]\n        },\n        {\n          \"propertyName\": \"sdr_committee_checked\",\n          \"operator\": \"NOT_HAS_PROPERTY\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"firstname\",\n    \"lastname\",\n    \"email\",\n    \"phone\",\n    \"company\",\n    \"jobtitle\",\n    \"website\",\n    \"lifecyclestage\",\n    \"sdr_status\",\n    \"sdr_after_send\",\n    \"sdr_apollo_id\",\n    \"sdr_linkedin_url\",\n    \"sdr_ai_score\",\n    \"sdr_ai_summary\",\n    \"sdr_ai_pain\",\n    \"sdr_ai_offer\",\n    \"sdr_draft_email_subject\",\n    \"sdr_draft_email_body\",\n    \"sdr_draft_sms\",\n    \"sdr_sms_consent\",\n    \"sdr_step\",\n    \"sdr_last_reply_summary\",\n    \"sdr_call_notes\",\n    \"sdr_call_summary\",\n    \"sdr_next_steps\",\n    \"sales_is_customer\",\n    \"sales_touch_reason\",\n    \"cs_nps\"\n  ],\n  \"limit\": 5\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "array": "{{1.body.results}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/{{2.id}}",
+        "method": "PATCH",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\"properties\": {\"sdr_committee_checked\": \"yes\"}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 12,
+      "module": "util:SetVariable2",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "name": "domain",
+        "value": "{{replace(replace(replace(lower(2.properties.website); /^https?:\\/\\//; emptystring); /^www\\./; emptystring); /\\/.*$/; emptystring)}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 3600,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 4,
+      "module": "apollo:makeApiCall",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "url": "/api/v1/mixed_people/api_search",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"q_organization_domains_list\": [\n    \"{{12.domain}}\"\n  ],\n  \"person_titles\": [\n    \"CEO\",\n    \"COO\",\n    \"Head of Sales\",\n    \"Head of Operations\",\n    \"CFO\"\n  ],\n  \"include_similar_titles\": true,\n  \"per_page\": 4,\n  \"page\": 1\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1200,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "Company website known",
+        "conditions": [
+          [
+            {
+              "a": "{{2.properties.website}}",
+              "o": "exist"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "array": "{{4.body.people}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1500,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 6,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/search",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"sdr_apollo_id\",\n          \"operator\": \"EQ\",\n          \"value\": \"{{5.id}}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"sdr_apollo_id\"\n  ],\n  \"limit\": 1\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1800,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "Not the same person",
+        "conditions": [
+          [
+            {
+              "a": "{{5.id}}",
+              "o": "text:notequal",
+              "b": "{{2.properties.sdr_apollo_id}}"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "module": "datastore:ExistRecord",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "key": "{{sha256(lower(trim(ifempty(5.id; none))))}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2100,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "Not in HubSpot yet",
+        "conditions": [
+          [
+            {
+              "a": "{{6.body.total}}",
+              "o": "number:equal",
+              "b": "0"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{5.first_name}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2400,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "Not on suppression list",
+        "conditions": [
+          [
+            {
+              "a": "{{7.exist}}",
+              "o": "boolean:equal",
+              "b": "false"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{5.title}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2700,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 10,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{ifempty(5.organization.name; 2.properties.company)}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 3000,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 11,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"properties\": {\n    \"firstname\": {{8.json}},\n    \"jobtitle\": {{9.json}},\n    \"company\": {{10.json}},\n    \"website\": \"{{2.properties.website}}\",\n    \"sdr_apollo_id\": \"{{5.id}}\",\n    \"sdr_lead_source\": \"committee\",\n    \"sdr_lawful_basis\": \"legitimate_interest\",\n    \"sdr_status\": \"new\"\n  }\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 3300,
+          "y": 0
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": true,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

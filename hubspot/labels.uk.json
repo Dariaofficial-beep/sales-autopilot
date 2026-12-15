@@ -1,6 +1,9 @@
 {
   "_comment": "Ukrainian labels for HubSpot fields. Used by: python tools/setup_hubspot.py --lang uk. The English name stays in brackets so the docs match.",
-  "groups": {"sdr_autopilot": "SDR Autopilot", "sales_autopilot_deals": "Sales Autopilot"},
+  "groups": {
+    "sdr_autopilot": "SDR Autopilot",
+    "sales_autopilot_deals": "Sales Autopilot"
+  },
   "properties": {
     "sdr_status": "Статус (SDR status)",
     "sdr_lead_source": "Джерело ліда",
@@ -34,7 +37,10 @@
     "sales_proposal_status": "Статус КП",
     "sales_proposal_draft": "Чернетка КП",
     "sales_onboarding_started": "Онбординг розпочато",
-    "sales_renewal_date": "Дата продовження"
+    "sales_renewal_date": "Дата продовження",
+    "sdr_committee_checked": "Команду рішення перевірено",
+    "sales_lost_followup": "Повернення заплановано",
+    "sales_last_coached": "Остання AI-порада по угоді"
   },
   "options": {
     "sdr_status": {
@@ -55,15 +61,61 @@
       "gdpr_request": "Запит GDPR, до 1 місяця (GDPR request)",
       "retention_review": "Перевірити строк зберігання (Retention review)",
       "erase_confirmed": "Видалити дані (Erase confirmed)",
-      "error": "Помилка (Error)"
+      "error": "Помилка (Error)",
+      "bounced": "Відмова доставки (Bounced)"
     },
-    "sdr_lead_source": {"apollo": "Apollo", "sales_navigator": "Sales Navigator", "manual": "Вручну", "inbound_booking": "Запис на зустріч"},
-    "sdr_sms_consent": {"true": "Так", "false": "Ні"},
-    "sdr_after_send": {"sent": "Холодний ланцюжок", "in_conversation": "Листування", "customer": "Клієнт", "nurture": "Не зараз"},
-    "sdr_lawful_basis": {"legitimate_interest": "Законний інтерес (B2B)", "consent": "Згода", "contract": "Договір"},
-    "sales_touch_reason": {"checkin": "Check-in", "nps": "Опитування NPS", "renewal": "Продовження", "nurture": "Повторний контакт"},
-    "sales_is_customer": {"yes": "Так", "no": "Ні"},
-    "sales_proposal_status": {"requested": "Запит на КП (Requested)", "draft_ready": "КП готова до перевірки (Draft ready)", "sent": "Надіслано (Sent)"},
-    "sales_onboarding_started": {"true": "Так", "false": "Ні"}
+    "sdr_lead_source": {
+      "apollo": "Apollo",
+      "sales_navigator": "Sales Navigator",
+      "manual": "Вручну",
+      "inbound_booking": "Запис на зустріч",
+      "committee": "Колега ліда (команда рішення)",
+      "inbound": "Вхідний (форма, згода)"
+    },
+    "sdr_sms_consent": {
+      "true": "Так",
+      "false": "Ні"
+    },
+    "sdr_after_send": {
+      "sent": "Холодний ланцюжок",
+      "in_conversation": "Листування",
+      "customer": "Клієнт",
+      "nurture": "Не зараз"
+    },
+    "sdr_lawful_basis": {
+      "legitimate_interest": "Законний інтерес (B2B)",
+      "consent": "Згода",
+      "contract": "Договір"
+    },
+    "sales_touch_reason": {
+      "checkin": "Check-in",
+      "nps": "Опитування NPS",
+      "renewal": "Продовження",
+      "nurture": "Повторний контакт",
+      "referral": "Прохання про рекомендацію",
+      "recovery": "Порятунок клієнта (низький NPS)",
+      "winback": "Повернення програної угоди"
+    },
+    "sales_is_customer": {
+      "yes": "Так",
+      "no": "Ні"
+    },
+    "sales_proposal_status": {
+      "requested": "Запит на КП (Requested)",
+      "draft_ready": "КП готова до перевірки (Draft ready)",
+      "sent": "Надіслано (Sent)"
+    },
+    "sales_onboarding_started": {
+      "true": "Так",
+      "false": "Ні"
+    },
+    "sdr_committee_checked": {
+      "yes": "Так",
+      "no": "Ні"
+    },
+    "sales_lost_followup": {
+      "yes": "Так",
+      "no": "Ні"
+    }
   }
 }

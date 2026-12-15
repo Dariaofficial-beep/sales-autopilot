@@ -44,10 +44,6 @@
     "type": "indefinitely",
     "interval": 900
   },
-  "08-stalled-deals.json": {
-    "type": "daily",
-    "time": "08:30"
-  },
   "09-proposal-draft.json": {
     "type": "indefinitely",
     "interval": 900
@@ -80,6 +76,25 @@
   },
   "14-morning-brief.json": {
     "type": "daily",
+    "time": "08:30"
+  },
+  "10b-lost-winback.json": {
+    "type": "daily",
+    "time": "07:30"
+  },
+  "15-buying-committee.json": {
+    "type": "daily",
+    "time": "08:00"
+  },
+  "16-bounces.json": {
+    "type": "indefinitely",
+    "interval": 900
+  },
+  "17-weekly-report.json": {
+    "type": "weekly",
+    "days": [
+      1
+    ],
     "time": "08:30"
   }
 }

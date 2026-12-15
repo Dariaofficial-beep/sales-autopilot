@@ -13,3 +13,7 @@ apollo_search:
   organization_num_employees_ranges: ["11,50", "51,200"]
   q_organization_keyword_tags: ["marketing agency", "logistics", "real estate"]
   include_similar_titles: true
+
+# Buying committee (scenario 15): for strong leads, look for these roles in the same company.
+# B2B deals are decided by 3-6 people; reaching 2-3 of them doubles the chance of a reply.
+committee_titles: ["CEO", "COO", "Head of Sales", "Head of Operations", "CFO"]

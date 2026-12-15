@@ -49,7 +49,7 @@ Here is how it works:
 
 The wizard asks for your language first, then these questions in order:
 
-1. **Package:** Starter (search, first email, replies, assistant) or Full cycle. Start with Starter; you can add the rest any time.
+1. **Package:** Starter (search, first email, replies, assistant with approve buttons, bounce protection, weekly report) or Full cycle. Start with Starter; you can add the rest any time.
 2. **About you:** name, company, language of the emails.
 3. **Legal details:** company name, address, privacy notice link. Required in the EU: they go into the signature of every first email.
 4. **HubSpot ID and Telegram ID:** see below where to find them.
@@ -92,15 +92,21 @@ Turn them on in the order from MY-NEXT-STEPS.md. **Only turn on scenario 03 (sen
 ## Your daily routine (10-20 minutes)
 
 1. At 08:30 the morning brief arrives in Telegram: the three main things for today.
-2. When the bot says "Draft ready to review", open the link: you see the contact in HubSpot with the AI dossier and the draft.
-3. Edit the subject and the text if needed.
-4. Set the status to **Approved**, or tell the bot `approve 12345` (the number from the message).
-5. Within 15 minutes, during working hours, the email goes out and is logged in HubSpot.
+2. Every draft arrives in Telegram with the full text and four buttons:
+   - **✅ Approve**: it goes out in the next send window;
+   - **❌ Reject**: nothing is sent;
+   - **✍️ Rewrite**: the AI writes a sharper version and sends it back with the same buttons;
+   - **HubSpot**: opens the contact if you want to edit the text yourself, then set the status to **Approved** there.
+3. Within 15 minutes, during working hours, approved emails go out and are logged in HubSpot.
 
 You can also just write to the bot:
 - `find Anna Smith`: what we know about her;
 - `draft Anna: thank her for the call and send the terms`: an email draft;
-- `today`: what to do today.
+- `today`: what to do today;
+- `note Anna: wants a pilot in March, budget approved, decision by CFO`: saves your call notes and prepares a summary, next steps and a recap email;
+- `pipeline`: your open deals and which ones to push this week.
+
+**Make the AI smarter about your business:** copy `config/knowledge.example.yaml` to `config/knowledge.yaml`, write your FAQ, answers to typical objections and real cases, and run the wizard again.
 
 ## FAQ
 

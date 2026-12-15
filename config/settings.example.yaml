@@ -2,7 +2,8 @@
 # No API keys go here: keys live only inside your Make connections.
 # Beginners: run "python start.py" (or double-click start.bat / start.command) instead of editing by hand.
 
-# "starter" = find leads, first contact, replies, GDPR, Telegram assistant (10 scenarios). "full" = the whole sales cycle (17).
+# "starter" = find leads, first contact, replies, GDPR, assistant, bounce protection, weekly report (12 scenarios).
+# "full" = the whole sales cycle (21).
 package: "full"
 
 # Language of everything the salesperson sees: Telegram alerts, AI dossiers, briefs, summaries.
@@ -39,6 +40,7 @@ hubspot:
   deal_pipeline_id: "default"
   deal_stage_new: "appointmentscheduled"   # stage for a deal created from an interested reply
   deal_stage_won: "closedwon"
+  deal_stage_lost: "closedlost"
   deal_stages_closed: ["closedwon", "closedlost"]
 
 telegram:
@@ -67,6 +69,7 @@ limits:
   followup_max_words: 80
   followup_days: [3, 4]          # days after email 1 -> follow-up 1, after follow-up 1 -> follow-up 2
   max_steps: 3                   # first email + 2 follow-ups
+  max_bounces_per_week: 4        # sending pauses by itself while more emails than this bounced in the last 7 days
 
 # Full cycle: deals, post-sale and data retention.
 lifecycle:
@@ -77,6 +80,10 @@ lifecycle:
   renewal_notice_days: 60        # renewal draft N days before sales_renewal_date
   uncontacted_days: 30           # leads never contacted after N days -> retention review
   retention_days: 180            # no activity for N days -> retention review (delete or keep with a reason)
+  lost_recontact_days: 120       # lost deal -> win-back draft after N days
+  deal_coach_per_day: 5          # stalled deals coached by the AI per day (next action + nudge email draft)
+  committee_per_day: 5           # strong leads per day for which colleagues (buying committee) are searched
+  committee_min_score: 8         # only leads with at least this AI score
 
 # Shown to the AI when it writes the welcome email after a deal is won.
 onboarding_steps:

@@ -11,6 +11,11 @@ Sections:
 Our offers:
 [[OFFERS]]
 
+## Company knowledge (FAQ, objections, case studies, competitors). Use it; never contradict it; never go beyond it on prices or promises
+
+[[KNOWLEDGE]]
+
+
 Meeting: <<MEETING>>
 
 Contact record (JSON from the CRM):

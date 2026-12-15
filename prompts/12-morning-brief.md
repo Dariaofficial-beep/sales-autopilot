@@ -7,3 +7,4 @@ Contacts in active conversation: <<CONVERSATIONS>>
 Meetings today: <<MEETINGS>>
 Stalled open deals: <<STALLED>>
 GDPR requests open: <<GDPR>>
+Bounced emails in the last 7 days (sending pauses automatically above the limit): <<BOUNCES>>

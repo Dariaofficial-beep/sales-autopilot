@@ -14,6 +14,10 @@ Return ONLY one JSON object, no markdown fences. All values are strings:
   "sdr_draft_email_body": "..."
 }
 
+## Company knowledge (FAQ, objections, case studies, competitors). Use it; never contradict it; never go beyond it on prices or promises
+
+[[KNOWLEDGE]]
+
 Contact record (JSON):
 <<CONTACT_JSON>>
 

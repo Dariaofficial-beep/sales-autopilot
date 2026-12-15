@@ -35,6 +35,18 @@ flowchart LR
 
 **Nothing leaves your mailbox unless a person set the contact's `SDR status` to `Approved`.** Every scenario that writes text only prepares a draft and pings you. Only scenario `03` sends, and a test fails the build if any other scenario gets a send module.
 
+## Why it is different
+
+- **Approve from your phone in one tap.** Every draft arrives in Telegram with the full text and buttons: ✅ Approve, ❌ Reject, ✍️ Rewrite (the AI writes a sharper version), HubSpot. No CRM tab needed for 90% of the day.
+- **It knows your business.** `config/knowledge.yaml` holds your FAQ, objection answers, case studies, competitors and policies. Replies, briefs, proposals and deal coaching use it and never go beyond it.
+- **Multi-threading built in.** For strong leads it finds 2-3 more decision makers in the same company (B2B deals are decided by a committee, not one person).
+- **A coach for stuck deals.** Instead of a list of stalled deals you get, per deal, the risk, the best next step and a ready nudge email.
+- **Revenue after the sale.** Promoters (NPS 9-10) get a referral and review ask; detractors (NPS 0-6) trigger a churn alert and a recovery draft; lost deals come back as win-back drafts after 4 months.
+- **It protects your domain.** Bounces are caught and excluded, and sending pauses by itself when bounces pile up.
+- **It learns every week.** A Monday report shows the funnel, what works and what doesn't, and three experiments to run next.
+- **Speed to lead.** Inbound leads who asked to be contacted trigger an instant 🔥 alert.
+- **Talk to it.** `note Anna: <call notes>` turns notes into a summary, next steps and a recap email; `pipeline` reviews your deals; `today` plans your day.
+
 ## What it does, stage by stage
 
 | Stage | Automated | You do |
@@ -44,11 +56,12 @@ flowchart LR
 | **Conversations** | Every reply classified (interested, not now, no, stop, GDPR, support, out of office); answer drafted with your booking link; sequence stopped; deal created for a first "interested"; "not now" scheduled for nurture in 90 days | Approve the answer |
 | **Meetings** | Calendly booking upserts the contact, logs the meeting, writes a pre-call brief (who, why they booked, pain, 5 discovery questions, objections, call goal) | Take the call, paste notes into `Call notes`, set `Call done` |
 | **After the call** | BANT summary, next steps, recap email draft | Approve the recap |
-| **Deals** | Daily digest of deals with no activity for 14 days; proposal draft from the call summary and your offer list (prices only from your list) | Move stages, set `Proposal status = Requested`, edit and send the proposal |
+| **Deals** | AI coach for deals quiet for 14 days: risk, next step, nudge email draft; proposal draft from the call summary and your offer list (prices only from your list) | Move stages, set `Proposal status = Requested`, edit and send the proposal |
 | **Won** | Welcome email draft with your onboarding steps, contact marked as customer, kick-off task, first check-in scheduled | Approve, run the kick-off |
-| **Post-sale** | Check-in and NPS drafts every 90 days, NPS score saved from replies, renewal draft 60 days before `Renewal date`, nurture drafts for "not now" prospects | Approve |
+| **Post-sale** | Check-in and NPS drafts every 90 days, NPS score saved from replies, referral ask for promoters, churn alert and recovery draft for detractors, renewal draft 60 days before `Renewal date`, nurture for "not now", win-back for lost deals | Approve |
+| **Growth engine** | Buying committee search for strong leads, bounce protection with auto-pause, weekly report with experiments, instant inbound alerts | Run the experiments |
 | **GDPR** | Opt-outs and erasures go to a hashed suppression list; HubSpot GDPR delete on `Erase confirmed`; weekly retention review | Verify requests, answer within one month, decide on retention |
-| **Assistant** | Telegram bot: `find <name>`, `draft <name>: <what>`, `approve <id>`, `today`; morning brief at 08:30 with the top 3 actions | Talk to it |
+| **Assistant** | Telegram bot: one-tap Approve / Reject / Rewrite under every draft; `find`, `draft`, `note`, `today`, `pipeline`; morning brief at 08:30 with the top 3 actions | Talk to it |
 
 ## Scenarios
 
@@ -62,15 +75,18 @@ flowchart LR
 | 05 | Inbox: classify replies and draft answers | every 15 min |
 | 06 | Meeting booked: CRM + pre-call brief | instantly (Calendly webhook) |
 | 07 | After the call: summary, next steps, follow-up | every 15 min |
-| 08 | Stalled deals digest | daily |
+| 08 | AI deal coach for stalled deals | daily |
 | 09 | Proposal draft | every 15 min |
-| 10 | Deal won: onboarding | hourly |
+| 10 / 10b | Deal won: onboarding / lost deal: schedule win-back | hourly / daily |
 | 11 / 11b | Check-ins, NPS, renewals, nurture / renewal radar | daily |
 | 12 / 12b | GDPR erase / weekly retention review | hourly / weekly |
-| 13 | Telegram assistant | instantly |
+| 13 | Telegram assistant and one-tap approvals | instantly |
 | 14 | Morning brief | daily |
+| 15 | Buying committee: colleagues of strong leads | daily |
+| 16 | Deliverability: catch bounced emails | every 15 min |
+| 17 | Weekly report and what to improve | Mondays |
 
-You can run only the parts you need: `package: starter` builds scenarios `00`-`05`, `12`, `12b`, `13`, `14`.
+You can run only the parts you need: `package: starter` builds 12 scenarios (`00`-`05`, `12`, `12b`, `13`, `14`, `16`, `17`).
 
 ## The review screen is HubSpot
 
@@ -88,7 +104,7 @@ All state lives in contact and deal properties (contact group **SDR Autopilot**,
 3. Double-click **`start.bat`** (Windows) or **`start.command`** (Mac) and answer the questions, in English or Ukrainian.
 4. Follow your personal checklist in **`MY-NEXT-STEPS.md`**.
 
-Step by step with screenshots-level detail: [docs/beginner-guide.md](docs/beginner-guide.md). Choose the **Starter** package (10 scenarios: search, first contact, replies, GDPR, assistant) and add the full cycle later.
+Step by step with screenshots-level detail: [docs/beginner-guide.md](docs/beginner-guide.md). Choose the **Starter** package (12 scenarios: search, first contact, replies, GDPR, assistant with one-tap approvals, bounce protection, weekly report) and add the full cycle later.
 
 ## Two languages
 
@@ -135,6 +151,8 @@ Full walkthrough: [docs/setup.md](docs/setup.md). EU rules and deliverability: [
 - Message style and rules: `prompts/*.md` (plain Markdown), then rebuild.
 - Targeting: `config/icp.yaml` (any [Apollo People Search](https://docs.apollo.io/reference/people-api-search) filter).
 - Offers, prices, proof points: `config/offers.yaml`.
+- What the AI may say about your company (FAQ, objections, cases, competitors, policies): `config/knowledge.yaml` (copy from `knowledge.example.yaml`).
+- Who else to reach in a strong account: `committee_titles` in `config/icp.yaml`.
 - Limits, lifecycle timings, onboarding steps, schedule: `config/settings.yaml`.
 
 ## Contributing

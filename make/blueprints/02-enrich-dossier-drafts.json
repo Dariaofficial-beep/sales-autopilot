@@ -335,8 +335,10 @@
               "parameters": {},
               "mapper": {
                 "chatId": "000000000",
-                "text": "Draft ready to review: {{2.properties.firstname}} {{3.body.person.last_name}}, {{3.body.person.title}}, {{3.body.person.organization.name}}\nScore: {{8.sdr_ai_score}}/10\nOffer: {{8.sdr_ai_offer}}\nSubject: {{8.sdr_draft_email_subject}}\nApprove: set status Approved in HubSpot, or reply here: approve {{2.id}}\nhttps://app.hubspot.com/contacts/00000000/record/0-1/{{2.id}}",
-                "disableWebPagePreview": true
+                "text": "Draft ready to review: {{2.properties.firstname}} {{3.body.person.last_name}}, {{3.body.person.title}}, {{3.body.person.organization.name}}\nScore: {{8.sdr_ai_score}}/10\nOffer: {{8.sdr_ai_offer}}\nWhy: {{8.sdr_ai_pain}}\n\n{{8.sdr_draft_email_subject}}\n\n{{8.sdr_draft_email_body}}",
+                "disableWebPagePreview": true,
+                "replyMarkupAssembleType": "reply_markup_enter",
+                "replyMarkup": "{\"inline_keyboard\": [[{\"text\": \"✅ Approve\", \"callback_data\": \"approve:{{2.id}}\"}, {\"text\": \"❌ Reject\", \"callback_data\": \"reject:{{2.id}}\"}], [{\"text\": \"✍️ Rewrite\", \"callback_data\": \"redo:{{2.id}}\"}, {\"text\": \"HubSpot\", \"url\": \"https://app.hubspot.com/contacts/00000000/record/0-1/{{2.id}}\"}]]}"
               },
               "metadata": {
                 "designer": {

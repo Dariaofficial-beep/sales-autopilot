@@ -163,6 +163,35 @@
           }
         }
       ]
+    },
+    {
+      "id": 10,
+      "module": "telegram:SendReplyMessage",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "chatId": "000000000",
+        "text": "🔥 Inbound lead: {{1.first_name}} {{1.last_name}}, {{1.title}}, {{1.company}}\nReply within the hour: the dossier and a draft arrive in up to 15 minutes. Or call now: {{1.phone}}\nhttps://app.hubspot.com/contacts/00000000/record/0-1/{{2.body.id}}",
+        "disableWebPagePreview": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 3000,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "Asked to be contacted",
+        "conditions": [
+          [
+            {
+              "a": "{{1.lawful_basis}}",
+              "o": "text:equal",
+              "b": "consent"
+            }
+          ]
+        ]
+      }
     }
   ],
   "metadata": {

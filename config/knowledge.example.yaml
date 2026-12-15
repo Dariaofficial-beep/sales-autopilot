@@ -1,0 +1,28 @@
+# Copy to config/knowledge.yaml (optional, but it makes every reply, brief and proposal much better).
+# The AI uses ONLY what is written here and in offers.yaml: never invented facts.
+# Write short, true statements. Delete what you do not need. Values starting with REPLACE block the build.
+
+faq:
+  - q: "How long does implementation take?"
+    a: "REPLACE: your real answer, for example 'usually 2-3 weeks from kick-off'"
+  - q: "Do you work with companies outside the EU?"
+    a: "REPLACE: your real answer"
+
+objections:
+  - objection: "Too expensive"
+    answer: "REPLACE: how you answer, for example compare with the cost of the problem, offer a smaller first step"
+  - objection: "We already have someone doing this"
+    answer: "REPLACE: how you answer"
+  - objection: "Not the right time"
+    answer: "REPLACE: how you answer"
+
+case_studies:
+  - client: "REPLACE: client type, e.g. 'logistics company, 40 people' (no names without permission)"
+    result: "REPLACE: measurable result you can prove"
+
+competitors:
+  - name: "REPLACE: competitor or alternative (an agency, a tool, doing it in-house)"
+    our_difference: "REPLACE: one honest sentence"
+
+policies:
+  - "REPLACE: rules the AI must respect, e.g. 'no discounts above 10%', 'we do not sign NDAs before the first call'"

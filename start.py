@@ -26,8 +26,8 @@ T = {
     "no_yaml": ("Без PyYAML продовжити не можна. Виконайте: pip install pyyaml", "Cannot continue without PyYAML. Run: pip install pyyaml"),
     "existing": ("Знайдено ваші попередні відповіді, вони будуть значеннями за замовчуванням.", "Found your previous answers; they are used as defaults."),
     "s_package": ("\n== 1/6. Що запускаємо ==", "\n== 1/6. What to run =="),
-    "package": ("1 = Старт: пошук клієнтів, перший лист, відповіді, GDPR, Telegram-помічник (10 сценаріїв, радимо почати з нього)\n2 = Повний цикл: ще зустрічі, угоди, КП, онбординг, NPS, продовження (17 сценаріїв)\nВаш вибір",
-                "1 = Starter: find leads, first email, replies, GDPR, Telegram assistant (10 scenarios, recommended to start)\n2 = Full cycle: plus meetings, deals, proposals, onboarding, NPS, renewals (17 scenarios)\nYour choice"),
+    "package": ("1 = Старт: пошук клієнтів, перший лист, відповіді, GDPR, помічник з кнопками погодження, захист від відмов, тижневий звіт (12 сценаріїв, радимо почати з нього)\n2 = Повний цикл: ще зустрічі, AI-коуч угод, КП, онбординг, NPS і рекомендації, продовження, команда рішення (21 сценарій)\nВаш вибір",
+                "1 = Starter: find leads, first email, replies, GDPR, assistant with approve buttons, bounce protection, weekly report (12 scenarios, recommended to start)\n2 = Full cycle: plus meetings, AI deal coach, proposals, onboarding, NPS and referrals, renewals, buying committee (21 scenarios)\nYour choice"),
     "s_you": ("\n== 2/6. Про вас ==", "\n== 2/6. About you =="),
     "name": ("Ваше ім'я (яким підписувати листи)", "Your name (signature on emails)"),
     "company": ("Назва вашої компанії або бренду", "Your company or brand name"),
@@ -268,16 +268,17 @@ def write_next_steps(settings: dict, files: list[str]) -> None:
             "",
             "## 5. Вмикаємо по черзі",
             f"- [ ] 01 (пошук, щодня о {sch.get('sourcing_time', '08:00')}) і 02 (досьє). Переглянути 5-10 перших чернеток у HubSpot.",
-            "- [ ] 05 (відповіді), 12 і 12b (GDPR), 13 (Telegram-помічник), 14 (ранковий бриф).",
+            "- [ ] 05 (відповіді), 12 і 12b (GDPR), 13 (Telegram-помічник і кнопки погодження), 14 (ранковий бриф), 16 (відмови доставки), 17 (тижневий звіт).",
+            "- [ ] За бажанням: скопіюйте config/knowledge.example.yaml у config/knowledge.yaml, впишіть FAQ, відповіді на заперечення і кейси, запустіть майстер ще раз. Відповіді AI стануть значно точнішими.",
             "- [ ] Після прогріву пошти: 03 (відправка) і 04 (фоллоу-апи).",
         ]
         if full:
-            lines += ["- [ ] Повний цикл: 06 (Calendly, docs/setup.uk.md), 07, 08, 09, 10, 11, 11b."]
+            lines += ["- [ ] Повний цикл: 06 (Calendly, docs/setup.uk.md), 07, 08, 09, 10, 10b, 11, 11b, 15."]
         lines += [
             "",
             "## Щодня",
             "1. Зранку читаєте бриф у Telegram.",
-            "2. Відкриваєте посилання з повідомлення, правите чернетку, ставите статус **Approved** (або пишете боту `approve <номер>`).",
+            "2. Під кожною чернеткою в Telegram є кнопки: ✅ Погодити, ❌ Відхилити, ✍️ Переписати, HubSpot (щоб відредагувати вручну).",
             "3. Система сама надсилає лист у робочий час і веде історію в HubSpot.",
             "",
             "Питання і відповіді: docs/beginner-guide.uk.md",
@@ -317,16 +318,17 @@ def write_next_steps(settings: dict, files: list[str]) -> None:
             "",
             "## 5. Turn on step by step",
             f"- [ ] 01 (search, daily at {sch.get('sourcing_time', '08:00')}) and 02 (dossiers). Review the first 5-10 drafts in HubSpot.",
-            "- [ ] 05 (replies), 12 and 12b (GDPR), 13 (Telegram assistant), 14 (morning brief).",
+            "- [ ] 05 (replies), 12 and 12b (GDPR), 13 (assistant and approve buttons), 14 (morning brief), 16 (bounces), 17 (weekly report).",
+            "- [ ] Optional: copy config/knowledge.example.yaml to config/knowledge.yaml, add your FAQ, objection answers and cases, run the wizard again. AI answers get much more precise.",
             "- [ ] After the mailbox warm-up: 03 (sending) and 04 (follow-ups).",
         ]
         if full:
-            lines += ["- [ ] Full cycle: 06 (Calendly, see docs/setup.md), 07, 08, 09, 10, 11, 11b."]
+            lines += ["- [ ] Full cycle: 06 (Calendly, see docs/setup.md), 07, 08, 09, 10, 10b, 11, 11b, 15."]
         lines += [
             "",
             "## Every day",
             "1. Read the morning brief in Telegram.",
-            "2. Open the link, edit the draft, set status **Approved** (or tell the bot `approve <id>`).",
+            "2. Every draft in Telegram has buttons: ✅ Approve, ❌ Reject, ✍️ Rewrite, HubSpot (to edit by hand).",
             "3. The system sends it during working hours and logs everything in HubSpot.",
             "",
             "Questions and answers: docs/beginner-guide.md",
