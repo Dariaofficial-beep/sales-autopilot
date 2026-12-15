@@ -103,6 +103,47 @@ def test_hubspot_properties_cover_prompt_fields():
         assert keys and keys <= names, f"{prompt} writes unknown properties: {keys - names}"
 
 
+WIZARD_ANSWERS = "\n".join([
+    "{lang}", "1", "Alex", "TestCo", "English", "", "TestCo Ltd", "1 Test Street, Dublin",
+    "https://testco.example/privacy", "12345678", "987654321", "", "", "Ireland", "", "",
+    "Lead bot", "agencies", "slow replies", "replies in 1 minute", "", "", "", "", "no",
+]) + "\n"
+
+
+def test_wizard_builds_starter_package_in_both_languages():
+    for lang, word in (("1", "Чернетка"), ("2", "Draft ready")):
+        with tempfile.TemporaryDirectory() as tmp:
+            for f in ROOT.rglob("*"):
+                rel = f.relative_to(ROOT)
+                if f.is_file() and ".git" not in rel.parts and "blueprints-local" not in rel.parts \
+                        and rel.parts[0] != "config" or (f.is_file() and f.name.endswith(".example.yaml")):
+                    (Path(tmp) / rel).parent.mkdir(parents=True, exist_ok=True)
+                    (Path(tmp) / rel).write_bytes(f.read_bytes())
+            r = subprocess.run([sys.executable, str(Path(tmp) / "start.py")], input=WIZARD_ANSWERS.format(lang=lang),
+                               capture_output=True, text=True, cwd=tmp)
+            assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+            built = [f for f in (Path(tmp) / "make" / "blueprints-local").glob("*.json") if f.name != "schedules.json"]
+            assert len(built) == 10
+            assert word in (Path(tmp) / "make" / "blueprints-local" / "02-enrich-dossier-drafts.json").read_text()
+            assert (Path(tmp) / "MY-NEXT-STEPS.md").exists()
+
+
+def test_ukrainian_labels_cover_every_field():
+    spec = json.loads((ROOT / "hubspot" / "properties.json").read_text())
+    uk = json.loads((ROOT / "hubspot" / "labels.uk.json").read_text())
+    for p in spec["contact_properties"] + spec["deal_properties"]:
+        assert p["name"] in uk["properties"], f"no Ukrainian label for {p['name']}"
+        for o in p.get("options", []):
+            assert o["value"] in uk["options"].get(p["name"], {}), f"no Ukrainian label for {p['name']}={o['value']}"
+
+
+def test_docs_exist_in_both_languages():
+    for en in ["README.md", "CONTRIBUTING.md", *[f"docs/{f.name}" for f in (ROOT / "docs").glob("*.md")
+                                                 if not f.name.endswith(".uk.md")]]:
+        uk = ROOT / en.replace(".md", ".uk.md")
+        assert uk.exists(), f"missing Ukrainian version of {en}"
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

@@ -1,5 +1,13 @@
 # Copy to config/settings.yaml and edit. config/settings.yaml is git-ignored.
 # No API keys go here: keys live only inside your Make connections.
+# Beginners: run "python start.py" (or double-click start.bat / start.command) instead of editing by hand.
+
+# "starter" = find leads, first contact, replies, GDPR, Telegram assistant (10 scenarios). "full" = the whole sales cycle (17).
+package: "full"
+
+# Language of everything the salesperson sees: Telegram alerts, AI dossiers, briefs, summaries.
+# "en" or "uk". Emails to prospects use sender.language below.
+ui_language: "en"
 
 sender:
   name: "Alex"                       # who signs the emails

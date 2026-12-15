@@ -130,9 +130,25 @@ def fill_prompt(name: str, build_vars: dict, make_vars: dict) -> str:
     return text
 
 
+UI_LANGUAGES = {"en": "English", "uk": "Ukrainian"}
+
+
+def ui(cfg: dict) -> str:
+    lang = str(cfg.get("ui_language", "en"))
+    if lang not in UI_LANGUAGES:
+        sys.exit(f"ui_language must be one of: {', '.join(UI_LANGUAGES)}")
+    return lang
+
+
+def M(cfg: dict, en: str, uk: str) -> str:
+    """Pick the salesperson-facing text (Telegram) in the configured ui_language."""
+    return uk if ui(cfg) == "uk" else en
+
+
 def base_vars(cfg: dict, offers: dict | None = None) -> dict:
     v = {"SENDER_NAME": cfg["sender"]["name"], "SENDER_COMPANY": cfg["sender"]["company"],
-         "LANGUAGE": cfg["sender"]["language"], "BOOKING_URL": cfg["sender"].get("booking_url", "")}
+         "LANGUAGE": cfg["sender"]["language"], "BOOKING_URL": cfg["sender"].get("booking_url", ""),
+         "UI_LANGUAGE": UI_LANGUAGES[ui(cfg)]}
     if offers is not None:
         v["OFFERS"] = render_offers(offers["offers"])
     return v
@@ -387,10 +403,14 @@ def s2_enrich(cfg: dict, icp: dict, offers: dict) -> dict:
     "sdr_status": "%s"
   }
 }""" % (verified, status)
-    text = ("Draft ready to review: {{2.properties.firstname}} {{3.body.person.last_name}}, "
-            "{{3.body.person.title}} at {{3.body.person.organization.name}}\n"
-            "Score: {{8.sdr_ai_score}}/10\nOffer: {{8.sdr_ai_offer}}\nSubject: {{8.sdr_draft_email_subject}}\n"
-            "Approve: set status to approved in HubSpot, or reply here: approve {{2.id}}\n"
+    text = (M(cfg, "Draft ready to review: ", "Чернетка на перевірку: ")
+            + "{{2.properties.firstname}} {{3.body.person.last_name}}, {{3.body.person.title}}, "
+            "{{3.body.person.organization.name}}\n"
+            + M(cfg, "Score", "Оцінка") + ": {{8.sdr_ai_score}}/10\n"
+            + M(cfg, "Offer", "Пропозиція") + ": {{8.sdr_ai_offer}}\n"
+            + M(cfg, "Subject", "Тема") + ": {{8.sdr_draft_email_subject}}\n"
+            + M(cfg, "Approve: set status Approved in HubSpot, or reply here: ",
+                "Погодити: статус Approved у HubSpot, або напишіть тут: ") + "approve {{2.id}}\n"
             + record_link(cfg, "{{2.id}}"))
     enrich_route = [
         {"id": 4, "module": "http:MakeRequest", "version": 4, "parameters": {"authenticationType": "noAuth"},
@@ -513,9 +533,10 @@ def s4_followups(cfg: dict) -> dict:
         {"propertyName": "sdr_next_followup_date", "operator": "LTE", "value": TODAY_MS},
         {"propertyName": "sdr_step", "operator": "LT", "value": str(lim["max_steps"])},
     ]
-    text = ("Follow-up draft ready: {{2.properties.firstname}} {{2.properties.lastname}} "
-            "({{2.properties.company}}), step {{2.properties.sdr_step}}\nApprove: approve {{2.id}}\n"
-            + record_link(cfg, "{{2.id}}"))
+    text = (M(cfg, "Follow-up draft ready: ", "Чернетка фоллоу-апу: ")
+            + "{{2.properties.firstname}} {{2.properties.lastname}} ({{2.properties.company}}), "
+            + M(cfg, "step", "крок") + " {{2.properties.sdr_step}}\n"
+            + M(cfg, "Approve: ", "Погодити: ") + "approve {{2.id}}\n" + record_link(cfg, "{{2.id}}"))
     return blueprint("Sales 04 - Draft follow-ups", [
         hubspot_search(1, filters, 50),
         iterator(2, "{{1.body.results}}"),
@@ -561,9 +582,13 @@ def s5_replies(cfg: dict) -> dict:
     }, ensure_ascii=False, indent=2)
     nurture = ('{"sales_touch_reason": "nurture", "sales_next_touch_date": "%s"}'
                % day_iso(life.get("nurture_days", 90)))
-    text = ("Reply: {{5.category}} from {{1.from.name}} <{{1.from.address}}>\n{{5.summary}}\n"
-            "{{if(5.category = gdpr_request; GDPR request. Answer within 1 month. To erase set status erase_confirmed; emptystring)}}"
-            "{{if(5.reply_body; Reply draft ready. Approve with: approve; emptystring)}} "
+    text = (M(cfg, "Reply", "Відповідь") + ": {{5.category}}, {{1.from.name}} <{{1.from.address}}>\n{{5.summary}}\n"
+            "{{if(5.category = gdpr_request; "
+            + M(cfg, "GDPR request. Answer within 1 month. To erase set status Erase confirmed",
+                "Запит GDPR. Відповісти протягом 1 місяця. Щоб видалити, поставте статус Erase confirmed")
+            + "; emptystring)}}"
+            "{{if(5.reply_body; " + M(cfg, "Reply draft ready. Approve with: approve", "Чернетка відповіді готова. Погодити: approve")
+            + "; emptystring)}} "
             "{{if(5.reply_body; %s.id; emptystring)}}\n" % c
             + record_link(cfg, "{{%s.id}}" % c))
     not_blocked = [
@@ -638,7 +663,7 @@ def s6_meeting_booked(cfg: dict, offers: dict) -> dict:
   },
   "associations": [%s]
 }""" % json.dumps(assoc(cid, 200))
-    text = ("Meeting booked: {{1.payload.name}} <{{1.payload.email}}>, "
+    text = (M(cfg, "Meeting booked: ", "Новий запис на зустріч: ") + "{{1.payload.name}} <{{1.payload.email}}>, "
             "{{formatDate(1.payload.scheduled_event.start_time; DD.MM HH:mm)}}\n\n" + claude_text(7) + "\n"
             + record_link(cfg, cid))
     return blueprint("Sales 06 - Meeting booked: CRM + pre-call brief (Calendly webhook)", [
@@ -662,8 +687,11 @@ def s7_after_call(cfg: dict) -> dict:
     prompt = fill_prompt("05-after-call.md", base_vars(cfg), {
         "CONTACT_JSON": "{{3.json}}", "NOTES": "{{2.properties.sdr_call_notes}}",
     })
-    text = ("Call processed: {{2.properties.firstname}} {{2.properties.lastname}} ({{2.properties.company}})\n"
-            "Next steps:\n{{6.sdr_next_steps}}\nFollow-up email draft is ready. Approve: approve {{2.id}}\n"
+    text = (M(cfg, "Call processed: ", "Дзвінок оброблено: ")
+            + "{{2.properties.firstname}} {{2.properties.lastname}} ({{2.properties.company}})\n"
+            + M(cfg, "Next steps", "Наступні кроки") + ":\n{{6.sdr_next_steps}}\n"
+            + M(cfg, "Recap email draft is ready. Approve: ", "Чернетка листа-підсумку готова. Погодити: ")
+            + "approve {{2.id}}\n"
             + record_link(cfg, "{{2.id}}"))
     return blueprint("Sales 07 - After the call: summary, next steps, follow-up draft", [
         hubspot_search(1, [{"propertyName": "sdr_status", "operator": "EQ", "value": "call_done"}], 10),
@@ -688,15 +716,17 @@ def s8_deal_watchdog(cfg: dict) -> dict:
     days = cfg.get("lifecycle", {}).get("stalled_deal_days", 14)
     filters = open_deal_filters(cfg) + [
         {"propertyName": "hs_lastmodifieddate", "operator": "LT", "value": day_ms(-days)}]
-    line = ("- {{2.properties.dealname}} | {{ifempty(2.properties.amount; ?)}} | stage {{2.properties.dealstage}} | "
-            "quiet since {{formatDate(2.properties.hs_lastmodifieddate; DD.MM)}}\n  "
+    line = ("- {{2.properties.dealname}} | {{ifempty(2.properties.amount; ?)}} | {{2.properties.dealstage}} | "
+            + M(cfg, "quiet since", "без руху з") + " {{formatDate(2.properties.hs_lastmodifieddate; DD.MM)}}\n  "
             + record_link(cfg, "{{2.id}}", "0-3"))
     return blueprint("Sales 08 - Stalled deals digest", [
         hubspot_search(1, filters, 30, props=DEAL_PROPS, obj="deals"),
         iterator(2, "{{1.body.results}}"),
         text_agg(3, 2, line),
-        telegram(4, cfg, "Deals with no activity for %d+ days ({{1.body.total}}):\n{{3.text}}\n\n"
-                         "Next step for each: call, send value, or close as lost." % days,
+        telegram(4, cfg, M(cfg, "Deals with no activity for %d+ days ({{1.body.total}}):\n{{3.text}}\n\n"
+                                "Next step for each: call, send value, or close as lost.",
+                                "Угоди без руху %d+ днів ({{1.body.total}}):\n{{3.text}}\n\n"
+                                "Для кожної: подзвонити, надіслати корисне або закрити як програну.") % days,
                  filter=flt("Any", ("{{1.body.total}}", "number:greater", "0"))),
     ])
 
@@ -713,8 +743,10 @@ def deal_contact_steps(first_id: int, deal_ref: str) -> list[dict]:
 
 def s9_proposal(cfg: dict, offers: dict) -> dict:
     prompt = fill_prompt("06-proposal.md", base_vars(cfg, offers), {"DEAL_JSON": "{{5.json}}", "CONTACT_JSON": "{{6.json}}"})
-    text = ("Proposal draft ready for {{2.properties.dealname}}. Review and edit it in the deal "
-            "(field: Proposal draft), then send it yourself.\n" + record_link(cfg, "{{2.id}}", "0-3"))
+    text = (M(cfg, "Proposal draft ready for {{2.properties.dealname}}. Review and edit it in the deal "
+                   "(field: Proposal draft), then send it yourself.\n",
+                   "Чернетка КП для {{2.properties.dealname}} готова. Перегляньте і відредагуйте її в угоді "
+                   "(поле Proposal draft), потім надішліть самі.\n") + record_link(cfg, "{{2.id}}", "0-3"))
     return blueprint("Sales 09 - Proposal draft for a deal", [
         hubspot_search(1, [{"propertyName": "sales_proposal_status", "operator": "EQ", "value": "requested"}], 5,
                        props=DEAL_PROPS, obj="deals"),
@@ -756,8 +788,10 @@ def s10_won_onboarding(cfg: dict) -> dict:
   },
   "associations": [%s]
 }""" % json.dumps(assoc(cid, 204))
-    text = ("Deal won: {{2.properties.dealname}}. Welcome email draft is ready for "
-            "{{4.body.properties.firstname}} {{4.body.properties.lastname}}. Approve: approve " + cid + "\n"
+    text = (M(cfg, "Deal won: {{2.properties.dealname}}. Welcome email draft is ready for ",
+                   "Угоду виграно: {{2.properties.dealname}}. Вітальний лист готовий для ")
+            + "{{4.body.properties.firstname}} {{4.body.properties.lastname}}. "
+            + M(cfg, "Approve: ", "Погодити: ") + "approve " + cid + "\n"
             + record_link(cfg, cid))
     return blueprint("Sales 10 - Deal won: onboarding", [
         hubspot_search(1, [
@@ -793,8 +827,9 @@ def s11_touches(cfg: dict) -> dict:
   "sales_touch_reason": "{{switch(%s; checkin; nps; nps; checkin; renewal; checkin; emptystring)}}",
   "sales_next_touch_date": "{{if(%s = nurture; emptystring; %s)}}"
 }""" % (reason, reason, reason, day_iso(interval, wrap=False))
-    text = ("Draft ready ({{2.properties.sales_touch_reason}}): {{2.properties.firstname}} "
-            "{{2.properties.lastname}}, {{2.properties.company}}. Approve: approve {{2.id}}\n"
+    text = (M(cfg, "Draft ready", "Чернетка готова") + " ({{2.properties.sales_touch_reason}}): "
+            "{{2.properties.firstname}} {{2.properties.lastname}}, {{2.properties.company}}. "
+            + M(cfg, "Approve: ", "Погодити: ") + "approve {{2.id}}\n"
             + record_link(cfg, "{{2.id}}"))
     return blueprint("Sales 11 - Check-ins, NPS, renewals and nurture drafts", [
         hubspot_search(1, [
@@ -824,7 +859,8 @@ def s11b_renewals(cfg: dict) -> dict:
         patch_contact(4, "{{get(get(3.body.results; 1); toObjectId)}}",
                       '{"sales_touch_reason": "renewal", "sales_next_touch_date": "%s"}' % TODAY_ISO,
                       filter=flt("Deal has a contact", ("{{length(3.body.results)}}", "number:greater", "0"))),
-        telegram(5, cfg, "Renewal in %d days: {{2.properties.dealname}}. A renewal email draft will be prepared.\n" % n
+        telegram(5, cfg, M(cfg, "Renewal in %d days: {{2.properties.dealname}}. A renewal email draft will be prepared.\n",
+                           "Продовження через %d днів: {{2.properties.dealname}}. Чернетку листа буде підготовлено.\n") % n
                  + record_link(cfg, "{{2.id}}", "0-3")),
     ])
 
@@ -840,9 +876,12 @@ def s12_gdpr_erase(cfg: dict) -> dict:
         suppression_add(3, "ifempty(2.properties.email; 2.id)", "erased"),
         suppression_add(4, "ifempty(2.properties.sdr_apollo_id; 2.id)", "erased"),
         hubspot_call(5, "POST", "/crm/v3/objects/contacts/gdpr-delete", '{"objectId": "{{2.id}}"}'),
-        telegram(6, cfg, "GDPR erasure done for HubSpot record {{2.id}} on %s. "
-                         "Only a one-way hash remains on the suppression list. "
-                         "Confirm to the person by email and delete the request email." % TODAY_ISO),
+        telegram(6, cfg, M(cfg, "GDPR erasure done for HubSpot record {{2.id}} on %s. "
+                                "Only a one-way hash remains on the suppression list. "
+                                "Confirm to the person by email and delete the request email.",
+                                "Видалення за GDPR виконано для запису HubSpot {{2.id}}, %s. "
+                                "У стоп-листі лишився тільки незворотний хеш. "
+                                "Підтвердіть людині листом і видаліть лист із запитом.") % TODAY_ISO),
     ])
 
 
@@ -863,8 +902,10 @@ def s12b_retention(cfg: dict) -> dict:
         iterator(2, "{{1.body.results}}"),
         patch_contact(3, "{{2.id}}", '{"sdr_status": "retention_review"}'),
         text_agg(4, 2, line),
-        telegram(5, cfg, "Retention review ({{1.body.total}} contacts). Data minimisation: for each, set status "
-                         "erase_confirmed to delete, or set it back with a reason to keep.\n{{4.text}}",
+        telegram(5, cfg, M(cfg, "Retention review ({{1.body.total}} contacts). Data minimisation: for each, set status "
+                                "Erase confirmed to delete, or set it back with a reason to keep.\n{{4.text}}",
+                                "Перегляд строків зберігання ({{1.body.total}} контактів). Для кожного: статус "
+                                "Erase confirmed, щоб видалити, або поверніть попередній статус, якщо є причина зберігати.\n{{4.text}}"),
                  filter=flt("Any", ("{{1.body.total}}", "number:greater", "0"))),
     ])
 
@@ -875,7 +916,8 @@ def s13_assistant(cfg: dict) -> dict:
     intent = fill_prompt("09-assistant-intent.md", {}, {"TEXT": "{{1.message.text}}"})
     answer = fill_prompt("10-assistant-answer.md", base_vars(cfg), {"QUESTION": "{{1.message.text}}", "RECORDS": "{{11.json}}"})
     today = fill_prompt("10-assistant-answer.md", base_vars(cfg), {
-        "QUESTION": "What needs my attention today? Group by: replies to answer, drafts to approve, meetings, GDPR.",
+        "QUESTION": M(cfg, "What needs my attention today? Group by: replies to answer, drafts to approve, meetings, GDPR.",
+                      "Що потребує моєї уваги сьогодні? Згрупуй: відповіді, чернетки на погодження, зустрічі, GDPR."),
         "RECORDS": "{{31.json}}"})
     draft = fill_prompt("11-assistant-draft.md", base_vars(cfg), {"INSTRUCTION": "{{4.instruction}}",
                                                                   "CONTACT_JSON": "{{22.json}}"})
@@ -883,8 +925,11 @@ def s13_assistant(cfg: dict) -> dict:
     ctx_props = ["firstname", "lastname", "email", "company", "jobtitle", "sdr_status", "sdr_ai_score",
                  "sdr_ai_summary", "sdr_last_reply_summary", "sdr_next_steps", "sales_is_customer", "sales_next_meeting"]
     act = lambda a: flt(a, ("{{4.action}}", "text:equal", a))  # noqa: E731
-    help_text = ("I can do:\n- find <name, company or email>\n- draft <name>: <what to write>\n"
-                 "- approve <HubSpot contact ID>\n- today\nNothing is sent without your approval.")
+    help_text = M(cfg, "I can do:\n- find <name, company or email>\n- draft <name>: <what to write>\n"
+                       "- approve <HubSpot contact ID>\n- today\nNothing is sent without your approval.",
+                  "Що я вмію:\n- find <ім'я, компанія або email>: знайти і розповісти\n"
+                  "- draft <ім'я>: <що написати>: чернетка листа\n- approve <ID контакту>: погодити чернетку\n"
+                  "- today: що зробити сьогодні\nМожна писати й звичайними словами. Без вашого погодження нічого не надсилається.")
     return blueprint("Sales 13 - Telegram assistant", [
         {"id": 1, "module": "telegram:WatchUpdates", "version": 1, "parameters": {}, "mapper": {},
          "metadata": pos(0)},
@@ -906,9 +951,11 @@ def s13_assistant(cfg: dict) -> dict:
                 patch_contact(26, "{{21.id}}", "{{24.draft}}"),
                 patch_contact(27, "{{21.id}}", draft_ready_patch(
                     "{{if(%s; customer; in_conversation)}}" % is_customer("21"))),
-                telegram(28, cfg, "Draft for {{21.properties.firstname}} {{21.properties.lastname}}:\n\n"
-                                  "{{25.sdr_draft_email_subject}}\n\n{{25.sdr_draft_email_body}}\n\n"
-                                  "Send it: approve {{21.id}}. Edit it in HubSpot first if needed.\n"
+                telegram(28, cfg, M(cfg, "Draft for ", "Чернетка для ")
+                         + "{{21.properties.firstname}} {{21.properties.lastname}}:\n\n"
+                         "{{25.sdr_draft_email_subject}}\n\n{{25.sdr_draft_email_body}}\n\n"
+                         + M(cfg, "Send it: approve {{21.id}}. Edit it in HubSpot first if needed.\n",
+                             "Надіслати: approve {{21.id}}. За потреби спершу відредагуйте в HubSpot.\n")
                          + record_link(cfg, "{{21.id}}"), chat=chat)],
                [hubspot_search(30, [{"propertyName": "sdr_status", "operator": "IN",
                                      "values": ["draft_ready", "in_conversation", "meeting_booked", "gdpr_request"]}],
@@ -922,8 +969,10 @@ def s13_assistant(cfg: dict) -> dict:
                 patch_contact(41, "{{4.query}}", '{"sdr_status": "approved"}',
                               filter=flt("Only a draft waiting for review",
                                          ("{{40.body.properties.sdr_status}}", "text:equal", "draft_ready"))),
-                telegram(42, cfg, "Approved: {{40.body.properties.firstname}} {{40.body.properties.lastname}}. "
-                                  "It goes out in the next send window, within the daily limit.", chat=chat)],
+                telegram(42, cfg, M(cfg, "Approved: ", "Погоджено: ")
+                         + "{{40.body.properties.firstname}} {{40.body.properties.lastname}}. "
+                         + M(cfg, "It goes out in the next send window, within the daily limit.",
+                             "Лист піде в найближче робоче вікно, в межах денного ліміту."), chat=chat)],
                [telegram(50, cfg, help_text, chat=chat,
                          filter=flt("help", ("{{4.action}}", "text:equal", "help")))],
                ),
@@ -982,6 +1031,20 @@ SCHEDULES = {
 }
 
 
+# "starter": find leads, first contact, replies, GDPR, Telegram assistant. "full": the whole sales cycle.
+PACKAGES = {
+    "starter": ["00", "01", "02", "03", "04", "05", "12-", "12b", "13", "14"],
+    "full": None,
+}
+
+
+def in_package(fname: str, package: str) -> bool:
+    prefixes = PACKAGES.get(package)
+    if package not in PACKAGES:
+        sys.exit(f"Unknown package '{package}'. Use one of: {', '.join(PACKAGES)}")
+    return prefixes is None or any(fname.startswith(p) for p in prefixes)
+
+
 def build_all(cfg: dict, icp: dict, offers: dict) -> dict[str, dict]:
     return {
         "00-manual-lead-intake.json": s0_manual_intake(cfg),
@@ -1023,13 +1086,16 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     for old in out.glob("*.json"):
         old.unlink()
-    built = build_all(cfg, icp, offers)
+    package = "full" if args.example else str(cfg.get("package", "full"))
+    built = {k: v for k, v in build_all(cfg, icp, offers).items() if in_package(k, package)}
     for fname, bp in built.items():
         (out / fname).write_text(json.dumps(bp, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     sch = cfg.get("schedule", {})
     schedules = {}
     for fname, s in SCHEDULES.items():
+        if fname not in built:
+            continue
         entry = {"type": s["type"]}
         for key in ("interval", "days"):
             if key in s:
@@ -1041,7 +1107,7 @@ def main() -> None:
                                   "time": [sch.get("send_window_start", "09:00"), sch.get("send_window_end", "18:00")]}]
         schedules[fname] = entry
     (out / "schedules.json").write_text(json.dumps(schedules, indent=2) + "\n", encoding="utf-8")
-    print(f"Wrote {len(built)} blueprints + schedules.json to {out}")
+    print(f"Wrote {len(built)} blueprints ({package} package) + schedules.json to {out}")
 
 
 if __name__ == "__main__":

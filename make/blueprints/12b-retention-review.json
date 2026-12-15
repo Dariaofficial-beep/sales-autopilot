@@ -89,7 +89,7 @@
       "parameters": {},
       "mapper": {
         "chatId": "000000000",
-        "text": "Retention review ({{1.body.total}} contacts). Data minimisation: for each, set status erase_confirmed to delete, or set it back with a reason to keep.\n{{4.text}}",
+        "text": "Retention review ({{1.body.total}} contacts). Data minimisation: for each, set status Erase confirmed to delete, or set it back with a reason to keep.\n{{4.text}}",
         "disableWebPagePreview": true
       },
       "metadata": {

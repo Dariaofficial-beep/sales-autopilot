@@ -1,4 +1,4 @@
-Write the morning brief for [[SENDER_NAME]] in [[LANGUAGE]]: plain text for Telegram, max 180 words.
+Write the morning brief for [[SENDER_NAME]] in [[UI_LANGUAGE]]: plain text for Telegram, max 180 words.
 
 Start with the 3 most important actions today, numbered, each one line. Then short counts. Prioritize in this order: replies from interested prospects and customers, meetings today, drafts waiting for review, stalled deals, everything else. Use only the data below; do not invent names.
 

@@ -215,7 +215,7 @@
               "parameters": {},
               "mapper": {
                 "chatId": "000000000",
-                "text": "Reply: {{5.category}} from {{1.from.name}} <{{1.from.address}}>\n{{5.summary}}\n{{if(5.category = gdpr_request; GDPR request. Answer within 1 month. To erase set status erase_confirmed; emptystring)}}{{if(5.reply_body; Reply draft ready. Approve with: approve; emptystring)}} {{if(5.reply_body; 10.id; emptystring)}}\nhttps://app.hubspot.com/contacts/00000000/record/0-1/{{10.id}}",
+                "text": "Reply: {{5.category}}, {{1.from.name}} <{{1.from.address}}>\n{{5.summary}}\n{{if(5.category = gdpr_request; GDPR request. Answer within 1 month. To erase set status Erase confirmed; emptystring)}}{{if(5.reply_body; Reply draft ready. Approve with: approve; emptystring)}} {{if(5.reply_body; 10.id; emptystring)}}\nhttps://app.hubspot.com/contacts/00000000/record/0-1/{{10.id}}",
                 "disableWebPagePreview": true
               },
               "metadata": {

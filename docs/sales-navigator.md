@@ -1,5 +1,7 @@
 # Using LinkedIn Sales Navigator safely
 
+[Українська версія](sales-navigator.uk.md)
+
 LinkedIn has no open API for searching people, and third-party bots and scrapers are the most common reason accounts get restricted. So Sales Navigator stays a manual, high-precision source, and the template prepares everything around it.
 
 ## Workflow

@@ -35,7 +35,7 @@ Last email we sent: <<LAST_SUBJECT>>
 
 Return ONLY one JSON object, no markdown fences:
 
-{"category": "interested", "nps": null, "summary": "one sentence in [[LANGUAGE]]: what they said and the next step", "reply_subject": "Re: ...", "reply_body": "..."}
+{"category": "interested", "nps": null, "summary": "one sentence in [[UI_LANGUAGE]]: what they said and the next step", "reply_subject": "Re: ...", "reply_body": "..."}
 
 ## The email
 

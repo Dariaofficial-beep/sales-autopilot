@@ -1,4 +1,4 @@
-Write a one-page pre-call brief for [[SENDER_NAME]] ([[SENDER_COMPANY]]) in [[LANGUAGE]]. Plain text, short lines, max 220 words. Use only the facts below; write "unknown" where a fact is missing.
+Write a one-page pre-call brief for [[SENDER_NAME]] ([[SENDER_COMPANY]]) in [[UI_LANGUAGE]]. Plain text, short lines, max 220 words. Use only the facts below; write "unknown" where a fact is missing.
 
 Sections:
 1. Who: name, role, company, one line on what the company does.

@@ -49,7 +49,7 @@
         "rowSeparator": "\n"
       },
       "mapper": {
-        "value": "- {{2.properties.dealname}} | {{ifempty(2.properties.amount; ?)}} | stage {{2.properties.dealstage}} | quiet since {{formatDate(2.properties.hs_lastmodifieddate; DD.MM)}}\n  https://app.hubspot.com/contacts/00000000/record/0-3/{{2.id}}"
+        "value": "- {{2.properties.dealname}} | {{ifempty(2.properties.amount; ?)}} | {{2.properties.dealstage}} | quiet since {{formatDate(2.properties.hs_lastmodifieddate; DD.MM)}}\n  https://app.hubspot.com/contacts/00000000/record/0-3/{{2.id}}"
       },
       "metadata": {
         "designer": {

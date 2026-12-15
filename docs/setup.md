@@ -1,5 +1,7 @@
 # Setup guide
 
+[Українська версія](setup.uk.md). New to this? Start with [beginner-guide.md](beginner-guide.md).
+
 Plan about three hours for the full cycle (one hour for prospecting only), then two weeks of mailbox warm-up before the first cold email. Read [compliance.md](compliance.md) first: in the EU you need a lawful basis, a privacy notice and the right target countries before anything goes out.
 
 ## 1. Sending domain and mailbox (start this first)
@@ -20,7 +22,7 @@ Plan about three hours for the full cycle (one hour for prospecting only), then 
 2. Create the fields:
    ```bash
    pip install pyyaml
-   HUBSPOT_TOKEN=pat-... python tools/setup_hubspot.py
+   HUBSPOT_TOKEN=pat-... python tools/setup_hubspot.py            # add --lang uk for Ukrainian field names
    ```
    The script only adds properties, never deletes, and is safe to re-run. If a property fails, check the token scopes and your plan's custom property limit.
 3. Make reviewing comfortable:
@@ -33,13 +35,17 @@ Plan about three hours for the full cycle (one hour for prospecting only), then 
 
 ## 3. Config
 
+**Easiest:** run the setup wizard and answer the questions: `python start.py` (or double-click `start.bat` on Windows, `start.command` on Mac). It writes the three files, builds your blueprints and writes `MY-NEXT-STEPS.md`. New to all this? Read [beginner-guide.md](beginner-guide.md) first.
+
+By hand:
+
 ```bash
 cp config/settings.example.yaml config/settings.yaml
 cp config/icp.example.yaml config/icp.yaml
 cp config/offers.example.yaml config/offers.yaml
 ```
 
-- `settings.yaml`: sender, booking link, **legal block** (company name, address, privacy notice URL: these go into the GDPR footer of every cold email), HubSpot portal and pipeline IDs, Telegram chat ID, limits, lifecycle timings, onboarding steps.
+- `settings.yaml`: package (`starter` or `full`), `ui_language` (`en` or `uk`: language of Telegram alerts and AI notes), sender, booking link, **legal block** (company name, address, privacy notice URL: these go into the GDPR footer of every cold email), HubSpot portal and pipeline IDs, Telegram chat ID, limits, lifecycle timings, onboarding steps.
 - `icp.yaml`: Apollo filters. Test them in the Apollo UI first, then copy the same filters.
 - `offers.yaml`: your real services. Replace every `REPLACE` value with a real, provable result or delete the line. The build refuses to run while placeholders remain.
 

@@ -67,7 +67,7 @@
           {
             "role": "user",
             "inputType": "single",
-            "content": "You turn sales call notes into CRM updates and a follow-up email for Alex at Acme Automation. A human reviews everything before it is sent.\n\nRules:\n- Use only what is in the notes and the record. Never invent prices, dates or commitments.\n- Text fields in English; the email in the language the prospect used, if the notes show it, else English.\n- The email: plain text, max 150 words, thanks them, recaps what was agreed in 2-4 bullet points, states the next step with a date if one was agreed, sign as Alex, Acme Automation.\n\nReturn ONLY one JSON object, no markdown fences. All values are strings:\n\n{\n  \"sdr_call_summary\": \"3-5 sentences: situation, needs, decision process, budget, timing (BANT). Mark unknowns.\",\n  \"sdr_next_steps\": \"who does what by when, one per line\",\n  \"sdr_draft_email_subject\": \"...\",\n  \"sdr_draft_email_body\": \"...\"\n}\n\nContact record (JSON):\n{{3.json}}\n\nCall notes:\n{{2.properties.sdr_call_notes}}\n"
+            "content": "You turn sales call notes into CRM updates and a follow-up email for Alex at Acme Automation. A human reviews everything before it is sent.\n\nRules:\n- Use only what is in the notes and the record. Never invent prices, dates or commitments.\n- sdr_call_summary and sdr_next_steps in English; the email in the language the prospect used, if the notes show it, else English.\n- The email: plain text, max 150 words, thanks them, recaps what was agreed in 2-4 bullet points, states the next step with a date if one was agreed, sign as Alex, Acme Automation.\n\nReturn ONLY one JSON object, no markdown fences. All values are strings:\n\n{\n  \"sdr_call_summary\": \"3-5 sentences: situation, needs, decision process, budget, timing (BANT). Mark unknowns.\",\n  \"sdr_next_steps\": \"who does what by when, one per line\",\n  \"sdr_draft_email_subject\": \"...\",\n  \"sdr_draft_email_body\": \"...\"\n}\n\nContact record (JSON):\n{{3.json}}\n\nCall notes:\n{{2.properties.sdr_call_notes}}\n"
           }
         ]
       },
@@ -164,7 +164,7 @@
       "parameters": {},
       "mapper": {
         "chatId": "000000000",
-        "text": "Call processed: {{2.properties.firstname}} {{2.properties.lastname}} ({{2.properties.company}})\nNext steps:\n{{6.sdr_next_steps}}\nFollow-up email draft is ready. Approve: approve {{2.id}}\nhttps://app.hubspot.com/contacts/00000000/record/0-1/{{2.id}}",
+        "text": "Call processed: {{2.properties.firstname}} {{2.properties.lastname}} ({{2.properties.company}})\nNext steps:\n{{6.sdr_next_steps}}\nRecap email draft is ready. Approve: approve {{2.id}}\nhttps://app.hubspot.com/contacts/00000000/record/0-1/{{2.id}}",
         "disableWebPagePreview": true
       },
       "metadata": {

@@ -1,5 +1,7 @@
 # EU compliance and deliverability
 
+[Українська версія](compliance.uk.md)
+
 This is practical guidance for running the template in the EU, not legal advice. Have a lawyer check your setup for each country you write to, and write down your decisions (see the checklist at the end).
 
 ## 1. Which law applies

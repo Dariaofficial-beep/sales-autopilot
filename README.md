@@ -70,7 +70,7 @@ flowchart LR
 | 13 | Telegram assistant | instantly |
 | 14 | Morning brief | daily |
 
-You can run only the parts you need: prospecting alone is scenarios `00`-`05`.
+You can run only the parts you need: `package: starter` builds scenarios `00`-`05`, `12`, `12b`, `13`, `14`.
 
 ## The review screen is HubSpot
 
@@ -81,7 +81,20 @@ All state lives in contact and deal properties (contact group **SDR Autopilot**,
 - `AI lead score`, `AI dossier`, `AI pain hypothesis`, `AI suggested offer`, `AI pre-call brief`, `Call notes`, `AI call summary (BANT)`, `Next steps`, `GDPR lawful basis`.
 - Deals: `Proposal status`, `Proposal draft`, `Renewal date`.
 
-## Quick start
+## Easiest start (no coding)
+
+1. Install [Python](https://www.python.org/downloads/) (Windows: tick "Add python.exe to PATH").
+2. Download this project: **Code > Download ZIP**, unzip.
+3. Double-click **`start.bat`** (Windows) or **`start.command`** (Mac) and answer the questions, in English or Ukrainian.
+4. Follow your personal checklist in **`MY-NEXT-STEPS.md`**.
+
+Step by step with screenshots-level detail: [docs/beginner-guide.md](docs/beginner-guide.md). Choose the **Starter** package (10 scenarios: search, first contact, replies, GDPR, assistant) and add the full cycle later.
+
+## Two languages
+
+The whole project is in English and Ukrainian: docs (`*.md` / `*.uk.md`), the setup wizard, Telegram alerts and AI notes (`ui_language: en | uk`), HubSpot field names (`setup_hubspot.py --lang uk`). Emails to prospects are written in whatever language you set in `sender.language`. The AI prompts stay in English on purpose: models follow English instructions most reliably.
+
+## Quick start (manual)
 
 1. `pip install pyyaml`
 2. Copy `config/*.example.yaml` to `config/*.yaml` and fill in: sender, legal details, ICP, **your real offers**.

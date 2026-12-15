@@ -5,7 +5,8 @@
    Scopes: crm.schemas.contacts.read, crm.schemas.contacts.write,
            crm.schemas.deals.read, crm.schemas.deals.write
 2. Run:  HUBSPOT_TOKEN=pat-xxx python tools/setup_hubspot.py
-         (add --dry-run to only print what would be created)
+         (add --dry-run to only print what would be created,
+          --lang uk for Ukrainian field names; re-running with --lang also relabels existing fields)
 
 The token is read from the environment only and never written anywhere.
 Existing properties are left as they are, so the script is safe to re-run.
@@ -41,12 +42,28 @@ def call(token: str, method: str, path: str, body: dict | None = None) -> tuple[
             return e.code, {}
 
 
+def localize(spec: dict, lang: str) -> None:
+    path = ROOT / "hubspot" / f"labels.{lang}.json"
+    if not path.exists():
+        sys.exit(f"No labels for '{lang}': {path.relative_to(ROOT)} is missing.")
+    tr = json.loads(path.read_text(encoding="utf-8"))
+    for key in ("group", "deal_group"):
+        spec[key]["label"] = tr["groups"].get(spec[key]["name"], spec[key]["label"])
+    for p in spec["contact_properties"] + spec["deal_properties"]:
+        p["label"] = tr["properties"].get(p["name"], p["label"])
+        for o in p.get("options", []):
+            o["label"] = tr["options"].get(p["name"], {}).get(o["value"], o["label"])
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--lang", default="en", help="en (default) or uk: language of field labels in HubSpot")
     args = ap.parse_args()
 
     spec = json.loads((ROOT / "hubspot" / "properties.json").read_text(encoding="utf-8"))
+    if args.lang != "en":
+        localize(spec, args.lang)
     plan = [("contacts", spec["group"], spec["contact_properties"]),
             ("deals", spec["deal_group"], spec["deal_properties"])]
 
@@ -54,7 +71,7 @@ def main() -> None:
         for obj, group, props in plan:
             print(f"{obj}: group {group['name']}")
             for p in props:
-                print(f"  {p['name']:<28} {p['type']}/{p['fieldType']}")
+                print(f"  {p['name']:<28} {p['type']}/{p['fieldType']:<16} {p['label']}")
         return
 
     token = os.environ.get("HUBSPOT_TOKEN")
@@ -73,7 +90,12 @@ def main() -> None:
         for p in props:
             status, _ = call(token, "GET", f"/crm/v3/properties/{obj}/{p['name']}")
             if status == 200:
-                print(f"exists   {obj}.{p['name']}")
+                if args.lang != "en":
+                    update = {k: p[k] for k in ("label", "options") if k in p}
+                    status, res = call(token, "PATCH", f"/crm/v3/properties/{obj}/{p['name']}", update)
+                    print(("relabeled" if status == 200 else f"FAILED relabel {status}") + f" {obj}.{p['name']}")
+                else:
+                    print(f"exists   {obj}.{p['name']}")
                 continue
             body = dict(p, groupName=group["name"])
             status, res = call(token, "POST", f"/crm/v3/properties/{obj}", body)

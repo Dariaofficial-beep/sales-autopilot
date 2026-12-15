@@ -9,3 +9,4 @@ make/blueprints-local/
 __pycache__/
 .pytest_cache/
 .DS_Store
+MY-NEXT-STEPS.md
