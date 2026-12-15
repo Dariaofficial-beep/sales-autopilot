@@ -3,7 +3,9 @@
 **Відкрита система продажів повного циклу з людиною в циклі: від пошуку потенційного клієнта до онбордингу і продовження договору.**
 Працює на Make.com, HubSpot, Apollo, Claude, Gmail, Calendly і Telegram. AI робить дослідження, чернетки і рутину в CRM. Кожне повідомлення погоджує продавець. Розрахована на B2B в ЄС, GDPR вбудовано.
 
-[English version](README.md)
+[![Tests](https://github.com/Dariaofficial-beep/sales-autopilot/actions/workflows/tests.yml/badge.svg)](https://github.com/Dariaofficial-beep/sales-autopilot/actions/workflows/tests.yml) ![License: MIT](https://img.shields.io/badge/license-MIT-green) ![Make.com](https://img.shields.io/badge/Make.com-24%20scenarios-6d00cc) ![GDPR](https://img.shields.io/badge/GDPR-built%20in-blue) ![Languages](https://img.shields.io/badge/lang-EN%20%7C%20UK-yellow)
+
+**[English version](README.md)** · [Гайд для початківців](docs/beginner-guide.uk.md) · [Налаштування](docs/setup.uk.md) · [Інтеграції](docs/integrations.uk.md) · [GDPR](docs/compliance.uk.md) · [Історія змін](CHANGELOG.uk.md)
 
 ## Головне правило
 

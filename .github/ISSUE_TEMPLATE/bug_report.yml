@@ -1,0 +1,23 @@
+name: "Bug / Помилка"
+description: "Something does not work / Щось не працює"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Never paste API keys, tokens or real people's data here. / Не вставляйте сюди ключі, токени чи дані реальних людей."
+  - type: input
+    id: scenario
+    attributes:
+      label: "Scenario / Сценарій"
+      placeholder: "e.g. 02-enrich-dossier-drafts"
+  - type: textarea
+    id: what
+    attributes:
+      label: "What happened / Що сталося"
+      description: "Steps, expected result, actual result, the error text from Make / Кроки, очікуваний і фактичний результат, текст помилки з Make"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "Version or commit / Версія або коміт"

@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "Beginner guide / Гайд для початківців"
+    url: https://github.com/Dariaofficial-beep/sales-autopilot/blob/main/docs/beginner-guide.md
+    about: "Most setup questions are answered here / Відповіді на більшість питань про налаштування"

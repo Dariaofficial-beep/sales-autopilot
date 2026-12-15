@@ -1,0 +1,24 @@
+name: "Integration / Інтеграція"
+description: "Connect a new system or platform / Підключити нову систему чи платформу"
+labels: ["integration"]
+body:
+  - type: input
+    id: system
+    attributes:
+      label: "System or website / Система чи сайт"
+      placeholder: "Pipedrive, Malt, Cal.com..."
+    validations:
+      required: true
+  - type: dropdown
+    id: way
+    attributes:
+      label: "How can it connect? / Як вона може підключитися?"
+      options:
+        - "Has a Make app / Є модуль у Make"
+        - "Sends webhooks / Надсилає вебхуки"
+        - "Only emails / Лише листи-сповіщення"
+        - "Not sure / Не знаю"
+  - type: textarea
+    id: use
+    attributes:
+      label: "What should happen? / Що має відбуватися?"

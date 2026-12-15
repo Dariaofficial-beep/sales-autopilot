@@ -1,0 +1,21 @@
+name: "Idea / Ідея"
+description: "Suggest a feature / Запропонувати функцію"
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: "What problem does it solve? / Яку проблему вирішує?"
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: "How should it work? / Як це має працювати?"
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: "Rules / Правила"
+      options:
+        - label: "A human still approves every message / Людина й далі погоджує кожне повідомлення"
+          required: true

@@ -3,7 +3,9 @@
 **An open-source, human-in-the-loop sales system for the full cycle: from finding a prospect to onboarding and renewing a customer.**
 Built on Make.com, HubSpot, Apollo, Claude, Gmail, Calendly and Telegram. AI does the research, the drafts and the bookkeeping. A salesperson approves every message. Designed for B2B in the EU (GDPR built in).
 
-[Українська версія](README.uk.md)
+[![Tests](https://github.com/Dariaofficial-beep/sales-autopilot/actions/workflows/tests.yml/badge.svg)](https://github.com/Dariaofficial-beep/sales-autopilot/actions/workflows/tests.yml) ![License: MIT](https://img.shields.io/badge/license-MIT-green) ![Make.com](https://img.shields.io/badge/Make.com-24%20scenarios-6d00cc) ![GDPR](https://img.shields.io/badge/GDPR-built%20in-blue) ![Languages](https://img.shields.io/badge/lang-EN%20%7C%20UK-yellow)
+
+**[Українська версія](README.uk.md)** · [Beginner guide](docs/beginner-guide.md) · [Setup](docs/setup.md) · [Integrations](docs/integrations.md) · [GDPR](docs/compliance.md) · [Changelog](CHANGELOG.md)
 
 ```mermaid
 flowchart LR
@@ -29,6 +31,8 @@ flowchart LR
     O --> T[11 Check-ins, NPS,<br/>renewal, nurture]
     T --> R
     B[13 Telegram assistant<br/>14 Morning brief] -.-> R
+    H[18 Integration hub<br/>19 Contra, Upwork...] --> N
+    D -.-> Z[20 Slack, Teams, Sheets]
 ```
 
 ## The one rule
@@ -109,7 +113,7 @@ All state lives in contact and deal properties (contact group **SDR Autopilot**,
 3. Double-click **`start.bat`** (Windows) or **`start.command`** (Mac) and answer the questions, in English or Ukrainian.
 4. Follow your personal checklist in **`MY-NEXT-STEPS.md`**.
 
-Step by step with screenshots-level detail: [docs/beginner-guide.md](docs/beginner-guide.md). Choose the **Starter** package (12 scenarios: search, first contact, replies, GDPR, assistant with one-tap approvals, bounce protection, weekly report) and add the full cycle later.
+Step by step with screenshots-level detail: [docs/beginner-guide.md](docs/beginner-guide.md). Choose the **Starter** package (up to 15 scenarios: search, first contact, replies, GDPR, assistant with one-tap approvals, bounce protection, weekly report, connections to other systems) and add the full cycle later.
 
 ## Two languages
 
