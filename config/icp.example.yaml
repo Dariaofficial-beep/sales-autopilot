@@ -1,0 +1,15 @@
+# Copy to config/icp.yaml. These are Apollo People API Search filters:
+# https://docs.apollo.io/reference/people-api-search
+# The search costs 0 credits and returns no emails; enrichment happens later, only for leads that pass.
+
+summary: >
+  Owners, CEOs and operations heads of service companies with 10-200 employees
+  in the EU and UK that still run sales and back office manually.
+
+apollo_search:
+  person_titles: ["CEO", "Founder", "Owner", "COO", "Head of Operations"]
+  person_seniorities: ["owner", "founder", "c_suite", "head"]
+  person_locations: ["Poland", "Germany", "United Kingdom"]
+  organization_num_employees_ranges: ["11,50", "51,200"]
+  q_organization_keyword_tags: ["marketing agency", "logistics", "real estate"]
+  include_similar_titles: true

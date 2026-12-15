@@ -1,0 +1,52 @@
+# Copy to config/settings.yaml and edit. config/settings.yaml is git-ignored.
+# No API keys go here: keys live only inside your Make connections.
+
+sender:
+  name: "Alex"                       # who signs the emails
+  company: "Acme Automation"          # your company
+  language: "English"                 # language of all drafts, e.g. "Ukrainian", "English", "Polish"
+  # Footer appended to every cold email. Required by most anti-spam laws.
+  email_footer: "If this is not relevant, just reply \"no\" and I will not write again."
+  sms_optout: "Reply STOP to opt out"
+
+hubspot:
+  # Your HubSpot account (portal) ID, used only to build record links in Telegram alerts.
+  portal_id: "00000000"
+  # Optional: the pipeline stage ID new deals start in (Settings > Objects > Deals > Pipelines).
+  deal_stage_id: "appointmentscheduled"
+  deal_pipeline_id: "default"
+
+telegram:
+  # Chat where the bot sends "draft ready" and "new reply" alerts. Get it from @userinfobot.
+  chat_id: "000000000"
+
+sms:
+  # SMS goes only to contacts with "SMS consent" ticked in HubSpot, and only with the first email.
+  enabled: false
+  from_number: "+10000000000"        # your Twilio number in E.164 format
+
+claude:
+  model: "claude-sonnet-5-5"
+  max_tokens: 2000
+
+limits:
+  new_leads_per_day: 25          # Apollo search page size (search itself costs 0 credits)
+  search_pages: 20               # a random page 1..N is fetched each day; duplicates are skipped
+  enrich_per_run: 10             # contacts enriched every 15 min (each = 1 Apollo enrichment credit)
+  min_score: 6                   # leads scored below this never get drafts approved
+  emails_per_day: 20             # hard daily cap per mailbox. Start at 10, grow to 30-40 over weeks.
+  emails_per_run: 3              # max sends per 15-minute run
+  delay_min_seconds: 60          # random pause between two emails
+  delay_max_seconds: 240
+  email_max_words: 120
+  followup_max_words: 80
+  followup_days: [3, 4]          # days after email 1 -> follow-up 1, after follow-up 1 -> follow-up 2
+  max_steps: 3                   # first email + 2 follow-ups
+
+schedule:
+  timezone_note: "Make runs in your organization timezone"
+  sourcing_time: "08:00"
+  followups_time: "09:00"
+  send_window_start: "09:00"
+  send_window_end: "18:00"
+  send_days: [1, 2, 3, 4, 5]     # 0 = Sunday

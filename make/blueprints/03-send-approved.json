@@ -1,0 +1,224 @@
+{
+  "name": "SDR 3 - Send approved messages",
+  "flow": [
+    {
+      "id": 1,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/search",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"sdr_last_sent_date\",\n          \"operator\": \"EQ\",\n          \"value\": \"{{formatDate(parseDate(formatDate(now; YYYY-MM-DD; UTC); YYYY-MM-DD; UTC); x)}}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"sdr_last_sent_date\"\n  ],\n  \"limit\": 1\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/search",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"sdr_status\",\n          \"operator\": \"EQ\",\n          \"value\": \"approved\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"firstname\",\n    \"lastname\",\n    \"email\",\n    \"phone\",\n    \"company\",\n    \"jobtitle\",\n    \"website\",\n    \"sdr_status\",\n    \"sdr_apollo_id\",\n    \"sdr_linkedin_url\",\n    \"sdr_ai_score\",\n    \"sdr_ai_summary\",\n    \"sdr_ai_pain\",\n    \"sdr_ai_offer\",\n    \"sdr_draft_email_subject\",\n    \"sdr_draft_email_body\",\n    \"sdr_draft_sms\",\n    \"sdr_sms_consent\",\n    \"sdr_step\"\n  ],\n  \"limit\": 3\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "Under the daily cap",
+        "conditions": [
+          [
+            {
+              "a": "{{1.body.total}}",
+              "o": "number:less",
+              "b": "20"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "array": "{{2.body.results}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 4,
+      "module": "util:FunctionSleep",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "duration": "{{floor(random * 180) + 60}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1200,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 5,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{3.properties.sdr_draft_email_subject}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1500,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 6,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "object": "{{3.properties.sdr_draft_email_body}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1800,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 7,
+      "module": "google-email:ActionSendEmail",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "to": [
+          "{{3.properties.email}}"
+        ],
+        "subject": "{{3.properties.sdr_draft_email_subject}}",
+        "html": "{{replace(3.properties.sdr_draft_email_body; /\\n/g; <br>)}}<br><br>If this is not relevant, just reply \"no\" and I will not write again."
+      },
+      "metadata": {
+        "designer": {
+          "x": 2100,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "Has email and draft",
+        "conditions": [
+          [
+            {
+              "a": "{{3.properties.email}}",
+              "o": "exist"
+            },
+            {
+              "a": "{{3.properties.sdr_draft_email_body}}",
+              "o": "exist"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/emails",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"properties\": {\n    \"hs_timestamp\": \"{{formatDate(now; YYYY-MM-DDTHH:mm:ss.SSS; UTC)}}Z\",\n    \"hs_email_direction\": \"EMAIL\",\n    \"hs_email_status\": \"SENT\",\n    \"hs_email_subject\": {{5.json}},\n    \"hs_email_text\": {{6.json}}\n  },\n  \"associations\": [\n    {\"to\": {\"id\": \"{{3.id}}\"}, \"types\": [{\"associationCategory\": \"HUBSPOT_DEFINED\", \"associationTypeId\": 198}]}\n  ]\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2400,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 9,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/{{3.id}}",
+        "method": "PATCH",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"properties\": {\n    \"sdr_status\": \"sent\",\n    \"sdr_step\": \"{{parseNumber(ifempty(3.properties.sdr_step; 0)) + 1}}\",\n    \"sdr_last_sent_date\": \"{{formatDate(now; YYYY-MM-DD; UTC)}}\",\n    \"sdr_next_followup_date\": \"{{if(parseNumber(ifempty(3.properties.sdr_step; 0)) + 1 < 3; formatDate(addDays(now; if(parseNumber(ifempty(3.properties.sdr_step; 0)) + 1 = 1; 3; 4)); YYYY-MM-DD; UTC); emptystring)}}\"\n  }\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2700,
+          "y": 0
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": true,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

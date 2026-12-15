@@ -1,0 +1,121 @@
+{
+  "name": "SDR 1 - Find leads in Apollo",
+  "flow": [
+    {
+      "id": 1,
+      "module": "apollo:makeApiCall",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "url": "/api/v1/mixed_people/api_search",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"person_titles\": [\n    \"CEO\",\n    \"Founder\",\n    \"Owner\",\n    \"COO\",\n    \"Head of Operations\"\n  ],\n  \"person_seniorities\": [\n    \"owner\",\n    \"founder\",\n    \"c_suite\",\n    \"head\"\n  ],\n  \"person_locations\": [\n    \"Poland\",\n    \"Germany\",\n    \"United Kingdom\"\n  ],\n  \"organization_num_employees_ranges\": [\n    \"11,50\",\n    \"51,200\"\n  ],\n  \"q_organization_keyword_tags\": [\n    \"marketing agency\",\n    \"logistics\",\n    \"real estate\"\n  ],\n  \"include_similar_titles\": true,\n  \"per_page\": 25,\n  \"page\": {{floor(random * 20) + 1}}\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "array": "{{1.body.people}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts/search",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"sdr_apollo_id\",\n          \"operator\": \"EQ\",\n          \"value\": \"{{2.id}}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"sdr_apollo_id\"\n  ],\n  \"limit\": 1\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 4,
+      "module": "hubspotcrm:MakeAPICall",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "url": "/crm/v3/objects/contacts",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [],
+        "body": "{\n  \"properties\": {\n    \"firstname\": \"{{2.first_name}}\",\n    \"jobtitle\": \"{{2.title}}\",\n    \"company\": \"{{2.organization.name}}\",\n    \"sdr_apollo_id\": \"{{2.id}}\",\n    \"sdr_lead_source\": \"apollo\",\n    \"sdr_status\": \"new\"\n  }\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1200,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "Not in HubSpot yet",
+        "conditions": [
+          [
+            {
+              "a": "{{3.body.total}}",
+              "o": "number:equal",
+              "b": "0"
+            }
+          ]
+        ]
+      }
+    }
+  ],
+  "metadata": {
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": true,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

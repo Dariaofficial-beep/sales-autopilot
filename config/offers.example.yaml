@@ -1,0 +1,23 @@
+# Copy to config/offers.yaml. Claude picks exactly one of these per lead.
+# Be concrete: who it is for, the problem, the outcome, one proof point.
+# Only real, provable proof points: Claude will quote them in emails.
+# The build refuses to run while any value still starts with REPLACE.
+
+offers:
+  - name: "AI lead response bot"
+    for: "companies that get inbound leads via site forms, Instagram or WhatsApp"
+    problem: "leads wait hours for a reply and go cold"
+    outcome: "every lead answered in under 1 minute, qualified and booked into the calendar"
+    proof: "REPLACE with a real result you can prove, or delete this line"
+
+  - name: "Sales back-office automation"
+    for: "teams that copy data between CRM, spreadsheets and email by hand"
+    problem: "managers spend 1-2 hours a day on data entry"
+    outcome: "CRM, invoices and reports update automatically"
+    proof: "REPLACE with a real result you can prove, or delete this line"
+
+  - name: "AI content system"
+    for: "B2B companies with no time for regular social media"
+    problem: "irregular posting, no inbound from social"
+    outcome: "a month of on-brand posts generated and scheduled in one session"
+    proof: "REPLACE with a real result you can prove, or delete this line"

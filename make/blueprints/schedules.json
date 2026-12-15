@@ -1,0 +1,40 @@
+{
+  "00-manual-lead-intake.json": {
+    "type": "immediately"
+  },
+  "01-find-leads-apollo.json": {
+    "type": "daily",
+    "time": "08:00"
+  },
+  "02-enrich-dossier-drafts.json": {
+    "type": "indefinitely",
+    "interval": 900
+  },
+  "03-send-approved.json": {
+    "type": "indefinitely",
+    "interval": 900,
+    "restrict": [
+      {
+        "days": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "time": [
+          "09:00",
+          "18:00"
+        ]
+      }
+    ]
+  },
+  "04-draft-followups.json": {
+    "type": "daily",
+    "time": "09:00"
+  },
+  "05-classify-replies.json": {
+    "type": "indefinitely",
+    "interval": 900
+  }
+}

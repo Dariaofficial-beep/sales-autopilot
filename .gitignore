@@ -1,0 +1,11 @@
+# your personal config (names, chat IDs, offers) and anything secret
+config/settings.yaml
+config/icp.yaml
+config/offers.yaml
+.env
+*.env
+# personalized build output; the committed blueprints are built from the examples
+make/blueprints-local/
+__pycache__/
+.pytest_cache/
+.DS_Store
